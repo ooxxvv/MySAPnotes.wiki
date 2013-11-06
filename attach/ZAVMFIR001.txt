@@ -1,0 +1,137 @@
+***********************************************************************
+**Program name: ZAVMFIR001
+**Description: 華南/花旗銀行匯款檔
+**T-code:
+**Date/Author: 2007.02.15 / Coco
+************************************************************************
+** M O D I F I C A T I O N  L O G
+************************************************************************
+** ChangeDate  Programmer  Request     Description
+** ==========  ==========  ==========  =========================
+** 2007/02/15  Coco Pan                New Program
+************************************************************************
+REPORT zavmfir001 NO STANDARD PAGE HEADING
+                  MESSAGE-ID zavmfi01
+                  LINE-SIZE 160
+                  LINE-COUNT 65.
+
+*&---------------------------------------------------------------------*
+*&      Global Date declear
+*&---------------------------------------------------------------------*
+INCLUDE zavmfii001top.
+INCLUDE zavmfii001f01.
+
+*&---------------------------------------------------------------------*
+*&      Selection Screen Eents
+*&---------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*&      maintain selection screen output
+*&---------------------------------------------------------------------*
+AT SELECTION-SCREEN OUTPUT.
+  PERFORM modify_screen_attribute .
+
+*&---------------------------------------------------------------------*
+*&      F4 value help
+*&---------------------------------------------------------------------*
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_laufd.
+  PERFORM f4_laufd USING p_laufd.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_laufi.
+  PERFORM f4_laufi USING p_laufd.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_etype.
+  PERFORM f4_value_list CHANGING p_etype.
+*  CALL SCREEN 100 STARTING AT 10 5
+*                  ENDING   AT 50 10.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_bankn.
+  PERFORM f4_bankn.
+
+*&---------------------------------------------------------------------*
+*&      check input data
+*&---------------------------------------------------------------------*
+*AT SELECTION-SCREEN.
+
+*AT SELECTION-SCREEN ON p_etype.
+
+*AT SELECTION-SCREEN ON BLOCK <>.
+
+
+*&---------------------------------------------------------------------*
+*&      Report Events
+*&---------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*&      initial data
+*&---------------------------------------------------------------------*
+*INITIALIZATION.
+
+*&---------------------------------------------------------------------*
+*&      prepare report data
+*&---------------------------------------------------------------------*
+START-OF-SELECTION.
+*---get data
+  PERFORM get_global_data.
+  PERFORM get_reguh.
+  PERFORM get_vendor_bank_data.
+  PERFORM get_vendor_data.
+  PERFORM get_company_data.
+
+*---decide file format and download to file
+  READ TABLE it_data INDEX 1.
+  IF it_data-waers EQ 'TWD'.
+    PERFORM get_invoice.
+    CASE it_data-hbkid.
+      WHEN 'HNCB'.
+        PERFORM output_to_hncb_l.
+      WHEN 'CITI'.
+        PERFORM output_to_citi_l.
+    ENDCASE.
+
+  ELSE.
+    CASE it_data-hbkid.
+      WHEN 'HNCB'.
+        PERFORM output_to_hncb.
+      WHEN 'CITI'.
+        PERFORM output_to_citi.
+    ENDCASE.
+
+  ENDIF.
+
+*&---------------------------------------------------------------------*
+*&      output report
+*&---------------------------------------------------------------------*
+END-OF-SELECTION.
+  IF NOT it_output_message[] IS INITIAL.
+    PERFORM write_message.
+  ENDIF.
+
+
+*&---------------------------------------------------------------------*
+*&      List Events
+*&---------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*&      page header
+*&---------------------------------------------------------------------*
+TOP-OF-PAGE.
+    PERFORM write_top_of_page.
+
+*&---------------------------------------------------------------------*
+*&      page header after first list
+*&---------------------------------------------------------------------*
+*TOP-OF-PAGE DURING LINE-SELECTION.
+
+*&---------------------------------------------------------------------*
+*&      page footer
+*&---------------------------------------------------------------------*
+*END-OF-PAGE.
+
+*&---------------------------------------------------------------------*
+*&      when double click
+*&---------------------------------------------------------------------*
+*AT LINE-SELECTION.
+
+
+*&---------------------------------------------------------------------*
+*&      when click some icon (function code)
+*&---------------------------------------------------------------------*
+*AT USER-COMMAND.

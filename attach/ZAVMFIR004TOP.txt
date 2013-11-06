@@ -1,0 +1,1148 @@
+***********************************************************************
+**Include TOP
+***********************************************************************
+TABLES:   b0sg,
+          kna1,                        "Daten auf Mandantenebene
+*           KNKA,
+            knb1,                      "Daten auf Buchungskreisebene
+              knb4,                    "Zahlungsverhalten
+              knb5,                    "Mahndaten
+*             KNKK,    "Kreditkontrolle
+              knc1,                    "Verkehrszahlen
+              knc3,                    "Sonderumsatze
+              bsid,                    "Offene Posten
+*               BKPF,
+*                 BSEG,
+                       bsega.
+
+
+TABLES:
+          bhdgd,
+          t001,
+          t001s,
+          *t001s,
+          t074t,
+          t074u,
+          tbsl,
+          tbslt,
+          tcurx,
+          adrs,
+          rfpdo,
+          rfpdo1,
+          rfpdo3,
+          rfsdo,
+          faede.
+FIELD-SYMBOLS: <f1>, <f2>.
+
+DATA: lo_writer TYPE REF TO cl_dopr_writer,
+      l_title_1 TYPE string,
+      l_title_part1 TYPE string,
+      l_title_part2 TYPE string,
+      l_hlp_txt TYPE c LENGTH 130,
+      l_hlp_txt1 TYPE c LENGTH 15,
+      l_hlp_string TYPE string,
+      l_raster  TYPE p,
+      l_hlp_lines TYPE i,
+      l_hlp_i TYPE i.
+
+
+*Hilfsfelder
+*---Prufung ob mehrere Hauswahrungen verarbeitet werden.
+DATA:    cfakt(3)      TYPE p,
+         checksaldo(8) TYPE p,
+         checksald1(8) TYPE p,
+         checksald2(8) TYPE p,
+         checksald3(8) TYPE p,
+         checksald4(8) TYPE p,
+         checkagobl(8) TYPE p,
+         waers LIKE t001-waers,
+         wflag(1) TYPE p VALUE '0',
+         waers2        LIKE t001-waers,
+         wflag2(1)     TYPE p VALUE '0',
+         ph-line(132)  TYPE c.
+
+*---Ermittlung aktuelles Geschaftsjahr uber Funktionsbaustein.
+DATA: curry LIKE bsid-gjahr.
+
+*---Ermittlung Zahlungseingang bei Zahlungen mit Skontoabzug---------*
+DATA: zvtage LIKE knb4-vzs01,          "Verzugstage
+      zvskonto(8) TYPE p,     "Zahlungsvolumen bei Zahlung mit Skonto
+      zvnetto(8)  TYPE p,              "Zahlungsvolumen bei Nettozahlung
+      zvverzug(8) TYPE p,              "Verzugstage
+      zvmalvz(10) TYPE p,              "Zahlungvolumen * Verzugstage
+                                       "KNB4-VZSxx)
+      zvtyp(1)    TYPE c,              "Skonto oder Nettozahler
+*     ZVPER(4)    TYPE C.     "Periode letze Zahlung
+      zvper(6)    TYPE c.              "Periode letze Zahlung
+*---Zeilenanzahl fu Adressausgabe -----------------------------------*
+DATA: zeilenanzahl LIKE adrs-anzzl VALUE 7.
+
+
+*ATA: KSALDO(6)  TYPE P,                   "Saldovortrag
+*     BEABZUG(6) TYPE P,                   "Berechtigte Abzuge
+*     UBABZUG(6) TYPE P,                   "Unberechtigte Abzuge
+*     JAHRAUG(6) TYPE P,                   "Kumulierter Jahresausgleich
+*     KUMZINS(6) TYPE P.                   "Kumulierter Zins
+
+* Ausgabe der Mahndaten pro Buchungskreis.
+* ----------------------------------------
+DATA: index(2) TYPE p VALUE 0.
+
+* Hilfsfelder
+* -----------------------------------------------------------
+DATA: hf(1)    TYPE c.
+
+DATA: txt_1(78) TYPE c,                "Mahnbereich
+      txt_2(78) TYPE c,                "Mahnart
+      txt_3(78) TYPE c,                "Mahnempfanger
+      txt_4(78) TYPE c,                "Mahndatum
+      txt_5(78) TYPE c,                "Mahnstufe
+      txt_6(78) TYPE c,                "Mahnsperre
+      txt_7(78) TYPE c,                "Mahnverfahren
+      txt_8(78) TYPE c.                "Sachbearbeiter
+
+DATA: BEGIN OF xmahn OCCURS 10.
+        INCLUDE STRUCTURE knb5.
+DATA: END OF xmahn.
+
+* Hilfsfeld fur Sicherung der knka Felder
+* -----------------------------------------------------------
+*ATA: SAVE_KLIMG LIKE KNKA-KLIMG,   "Gesamtlimit
+*     SAVE_KLIME LIKE KNKA-KLIME,   "Einzellimit
+*     SAVE_WAERS LIKE KNKA-WAERS,   "Wahrung
+*     SAVE_DLAUS LIKE KNKA-DLAUS.   "letzte Auskunft
+
+* Hilfsfelder
+* -----------------------------------------------------------
+DATA: char1(1)   TYPE c.
+DATA: flag1(1)   TYPE c.
+DATA: flag2(1)   TYPE c.
+
+DATA: intens(1)  TYPE c.
+
+DATA: rastza(1)  TYPE c.
+
+DATA: fltop(1)   TYPE c.
+
+DATA: count TYPE p.
+DATA: coun1 TYPE i.
+
+*--------------------------------------------------------------------*
+*---- K o n s t a n t e n -------------------------------------------*
+*--------------------------------------------------------------------*
+*---- DNULL zum Vergleich mit Datumsfeldern -------------------------*
+DATA: dnull(8) TYPE c VALUE '00000000'.
+
+*---- DECKBLATT = 'N' ==> Kein Deckblatt bei NEW-SECTION ------------*
+DATA: deckblatt TYPE c VALUE 'N'.
+
+*--------------------------------------------------------------------*
+*---- 'H' =   Hilfsfelder, die jederzeit fuer Berechnungen ver-  ----*
+*---- wendet werden koennen. ----------------------------------------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF h,
+        stichtag(8),
+        offset(2) TYPE p,
+        offse1(2) TYPE p,
+        soll      LIKE knc1-um01s,
+        haben     LIKE knc1-um01h,
+        saldo     LIKE knc1-umsav,
+        sald2     LIKE knc1-umsav,
+        shbkz     LIKE knc3-shbkz,     "Sonderhauptbuchkennzeichen
+        saldv     LIKE knc3-saldv,     "Sonderhauptbuch-Saldovortrag
+        shbls     LIKE knc3-solll,     "Sonderhauptbuch-Lfd.-Saldo
+        shbsl     LIKE knc3-solll,     "Sonderhauptbuch-Lfd.-SOLL
+        shbhb     LIKE knc3-habnl,     "Sonderhauptbuch-Lfd.-HABEN
+*       GBNUM     LIKE KNC1-GBN01,    "Geschaeftsber. Nummer ECKERT
+*       GBUMS     LIKE KNC1-GBU01,    "Geschaeftsber. Umsatz
+        text(15),
+        umlow     LIKE bsid-umskz,     "Umsatzkennzeichen
+        umhig     LIKE bsid-umskz,     "Umsatzkennzeichen
+      END   OF h.
+*--------------------------------------------------------------------*
+*---- 'C' =   Zwischenergebnisse, die aus Feldern des C-Segmentes ---*
+*---- berechnet werden. ---------------------------------------------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF c,
+        saldo     TYPE p,              "Saldo
+*       WEXOB     TYPE P,         "Wechsel-Obligo        W,S,B
+*       ANZOB     TYPE P,         "Anzahlungs-Obligo     A
+*       ZANFB     TYPE P,         "Zahlungs-Anforderung  F
+        umkz1     LIKE knc3-shbkz,                          "SHBKZ 1
+        sums1     TYPE p,              "Sonderumsatz 1
+        umkz2     LIKE knc3-shbkz,                          "SHBKZ 2
+        sums2     TYPE p,              "Sonderumsatz 2
+        umkz3     LIKE knc3-shbkz,                          "SHBKZ 3
+        sums3     TYPE p,              "Sonderumsatz 3
+        umkz4     LIKE knc3-shbkz,                          "SHBKZ 4
+        sums4     TYPE p,              "Sonderumsatz 4
+        umkz5     LIKE knc3-shbkz,                          "SHBKZ 5
+        sums5     TYPE p,              "Sonderumsatz 5
+        umkz6     LIKE knc3-shbkz,                          "SHBKZ 6
+        sums6     TYPE p,              "Sonderumsatz 6
+        umkz7     LIKE knc3-shbkz,                          "SHBKZ 7
+        sums7     TYPE p,              "Sonderumsatz 7
+        umkz8     LIKE knc3-shbkz,                          "SHBKZ 8
+        sums8     TYPE p,              "Sonderumsatz 8
+        umkz9     LIKE knc3-shbkz,                          "SHBKZ 9
+        sums9     TYPE p,              "Sonderumsatz 9
+        umkz10    LIKE knc3-shbkz,                          "SHBKZ 10
+        sums10    TYPE p,              "Sonderumsatz 10
+        sonob     TYPE p,              "Sonstige Umsatz-Kz
+        babzg     TYPE p,              "Berechtigte Abzuege
+        uabzg     TYPE p,              "Unberechtigte Abzuege
+        kzins     TYPE p,              "Zinszahlungen
+        kumum     TYPE p,              "Umsatz
+        kumag     TYPE p,              "Kum. Jahresausgleich
+*       KREUEB    TYPE P,         "Kreditueberschreitung
+*       AGOBLI    TYPE P,         "Gesamt-Obligo (absolut)
+        agobli LIKE knc1-umsav,        "Gesamt-Obligo (absolut)
+*       RGOBLI    TYPE P,         "Gesamt-Obligo (relativ)
+        lftage(3) TYPE p,              "Langfristige Uberzugstage
+        mftage(3) TYPE p,              "Mittelfristige Uberzugstage
+        kftage(3) TYPE p,              "Kurzfristige Uberzugstage
+        zvtyp(1)    TYPE c,            "Flag Skonto oder Nettozahler
+        zvper(6)    TYPE c,            "letze Zahlungsperiode
+        zvverzug(8) TYPE p,            "Durchschittliche Verzugst
+      END   OF c.
+*--------------------------------------------------------------------*
+*---- 'C2'=   Zwischenergebnisse, die aus Feldern des C-Segmentes ---*
+*---- berechnet werden. ---------------------------------------------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF c2 OCCURS 0,
+        bukrs     LIKE knc1-bukrs,
+        saldo     TYPE p,              "Saldo
+*       WEXOB     TYPE P,         "Wechsel-Obligo        W,S,B
+*       ANZOB     TYPE P,         "Anzahlungs-Obligo     A
+*       ZANFB     TYPE P,         "Zahlungs-Anforderung  F
+        umkz1     LIKE knc3-shbkz,                          "SHBKZ 1
+        sums1     TYPE p,              "Sonderumsatz 1
+        umkz2     LIKE knc3-shbkz,                          "SHBKZ 2
+        sums2     TYPE p,              "Sonderumsatz 2
+        umkz3     LIKE knc3-shbkz,                          "SHBKZ 3
+        sums3     TYPE p,              "Sonderumsatz 3
+        umkz4     LIKE knc3-shbkz,                          "SHBKZ 4
+        sums4     TYPE p,              "Sonderumsatz 4
+        umkz5     LIKE knc3-shbkz,                          "SHBKZ 5
+        sums5     TYPE p,              "Sonderumsatz 5
+        umkz6     LIKE knc3-shbkz,                          "SHBKZ 6
+        sums6     TYPE p,              "Sonderumsatz 6
+        umkz7     LIKE knc3-shbkz,                          "SHBKZ 7
+        sums7     TYPE p,              "Sonderumsatz 7
+        umkz8     LIKE knc3-shbkz,                          "SHBKZ 8
+        sums8     TYPE p,              "Sonderumsatz 8
+        umkz9     LIKE knc3-shbkz,                          "SHBKZ 9
+        sums9     TYPE p,              "Sonderumsatz 9
+        umkz10    LIKE knc3-shbkz,                          "SHBKZ 10
+        sums10    TYPE p,              "Sonderumsatz 10
+        sonob     TYPE p,              "Sonstige Umsatz-Kz
+        babzg     TYPE p,              "Berechtigte Abzuege
+        uabzg     TYPE p,              "Unberechtigte Abzuege
+        kzins     TYPE p,              "Zinszahlungen
+        kumum     TYPE p,              "Umsatz
+        kumag     TYPE p,              "Kum. Jahresausgleich
+*       KREUEB    TYPE P,         "Kreditueberschreitung
+*       AGOBLI    TYPE P,         "Gesamt-Obligo (absolut)
+        agobli LIKE knc1-umsav,        "Gesamt-Obligo (absolut)
+*       RGOBLI    TYPE P,         "Gesamt-Obligo (relativ)
+        lftage(3) TYPE p,              "Langfristige Uberzugstage
+        mftage(3) TYPE p,              "Mittelfristige Uberzugstage
+        kftage(3) TYPE p,              "Kurzfristige Uberzugstage
+        zvtyp(1)    TYPE c,            "Flag Skonto oder Nettozahler
+        zvper(6)    TYPE c,            "letze Zahlungsperiode
+        zvverzug(8) TYPE p,            "Durchschittliche Verzugst
+      END   OF c2.
+*--------------------------------------------------------------------*
+*---- 'C3'=   Zwischenergebnisse, die aus Feldern des C-Segmentes ---*
+*---- berechnet werden. ---------------------------------------------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF c3,
+        saldo     TYPE p,              "Saldo
+*       WEXOB     TYPE P,         "Wechsel-Obligo        W,S,B
+*       ANZOB     TYPE P,         "Anzahlungs-Obligo     A
+*       ZANFB     TYPE P,         "Zahlungs-Anforderung  F
+        umkz1     LIKE knc3-shbkz,                          "SHBKZ 1
+        sums1     TYPE p,              "Sonderumsatz 1
+        umkz2     LIKE knc3-shbkz,                          "SHBKZ 2
+        sums2     TYPE p,              "Sonderumsatz 2
+        umkz3     LIKE knc3-shbkz,                          "SHBKZ 3
+        sums3     TYPE p,              "Sonderumsatz 3
+        umkz4     LIKE knc3-shbkz,                          "SHBKZ 4
+        sums4     TYPE p,              "Sonderumsatz 4
+        umkz5     LIKE knc3-shbkz,                          "SHBKZ 5
+        sums5     TYPE p,              "Sonderumsatz 5
+        umkz6     LIKE knc3-shbkz,                          "SHBKZ 6
+        sums6     TYPE p,              "Sonderumsatz 6
+        umkz7     LIKE knc3-shbkz,                          "SHBKZ 7
+        sums7     TYPE p,              "Sonderumsatz 7
+        umkz8     LIKE knc3-shbkz,                          "SHBKZ 8
+        sums8     TYPE p,              "Sonderumsatz 8
+        umkz9     LIKE knc3-shbkz,                          "SHBKZ 9
+        sums9     TYPE p,              "Sonderumsatz 9
+        umkz10    LIKE knc3-shbkz,                          "SHBKZ 10
+        sums10    TYPE p,              "Sonderumsatz 10
+        sonob     TYPE p,              "Sonstige Umsatz-Kz
+        babzg     TYPE p,              "Berechtigte Abzuege
+        uabzg     TYPE p,              "Unberechtigte Abzuege
+        kzins     TYPE p,              "Zinszahlungen
+        kumum     TYPE p,              "Umsatz
+        kumag     TYPE p,              "Kum. Jahresausgleich
+*       KREUEB    TYPE P,         "Kreditueberschreitung
+*       AGOBLI    TYPE P,         "Gesamt-Obligo (absolut)
+        agobli LIKE knc1-umsav,        "Gesamt-Obligo (absolut)
+*       RGOBLI    TYPE P,         "Gesamt-Obligo (relativ)
+*       LFTAGE(3) TYPE P,         "Langfristige Uberzugstage
+*       MFTAGE(3) TYPE P,         "Mittelfristige Uberzugstage
+*       KFTAGE(3) TYPE P,         "Kurzfristige Uberzugstage
+*       ZVTYP(1)    TYPE C,       "Flag Skonto oder Nettozahler
+*       ZVPER(6)    TYPE C,       "letze Zahlungsperiode
+*       ZVVERZUG(8) TYPE P,       "Durchschittliche Verzugst
+      END   OF c3.
+
+DATA: shbetrag LIKE bsega-dmshb.       "TYPE P.
+*--------------------------------------------------------------------*
+*---- 'RTAB' = Rastertabelle fuer offene Posten ---------------------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF rtab OCCURS 30,
+        sortk(1)   TYPE c,             "0 = Summe Gesber
+                                       "1 = Summe aller Gesber
+                                       "2 = Umsatzdaten
+        bukrs LIKE bsid-bukrs,
+        gsber LIKE bsid-gsber,
+        waers LIKE bsid-waers,
+        raart TYPE c,                  "Rasterart
+                                       "1 = Netto-Faelligkeit
+                                       "2 = Skonto1-Faelligkeit
+                                       "3 = Zahlungseingang
+                                       "4 = Ueber-Faelligkeit
+        xguts TYPE c,                  "Gutschrift
+        kumum TYPE p,                  "Umsatz
+        anzah TYPE p,                  "Anzahlungen
+        opsum TYPE p,                  "Offene Posten Summe
+        rast1 TYPE p,                  "Rasterfeld 1
+        rast2 TYPE p,                  "Rasterfeld 2
+        rast3 TYPE p,                  "Rasterfeld 3
+        rast4 TYPE p,                  "Rasterfeld 4
+        rast5 TYPE p,                  "Rasterfeld 5
+        rast6 TYPE p,                  "Rasterfeld 6
+        kunnr LIKE kna1-kunnr,
+        sortl LIKE kna1-sortl,
+        land1 LIKE kna1-land1,
+      END   OF rtab.
+*--------------------------------------------------------------------*
+*---- 'RBUS' = Rastertabelle fuer Summen pro Sachbearbeiter ---------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF rbus OCCURS 30,
+        sortk(1)   TYPE c,             "0 = Summe Gesber
+                                       "1 = Summe aller Gesber
+                                       "2 = Umsatzdaten
+        bukrs LIKE bsid-bukrs,
+        gsber LIKE bsid-gsber,
+        waers LIKE bsid-waers,
+        raart TYPE c,                  "Rasterart
+                                       "1 = Netto-Faelligkeit
+                                       "2 = Skonto1-Faelligkeit
+                                       "3 = Zahlungseingang
+                                       "4 = Ueber-Faelligkeit
+        xguts TYPE c,                  "Gutschrift
+        kumum TYPE p,                  "Umsatz
+        anzah TYPE p,                  "Anzahlungen
+        opsum TYPE p,                  "Offene Posten Summe
+        rast1 TYPE p,                  "Rasterfeld 1
+        rast2 TYPE p,                  "Rasterfeld 2
+        rast3 TYPE p,                  "Rasterfeld 3
+        rast4 TYPE p,                  "Rasterfeld 4
+        rast5 TYPE p,                  "Rasterfeld 5
+        rast6 TYPE p,                  "Rasterfeld 6
+      END   OF rbus.
+*--------------------------------------------------------------------*
+*---- 'RBUK' = Rastertabelle fuer Summen pro Buchungskreis  ---------*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF rbuk OCCURS 30,
+        sortk(1)   TYPE c,             "0 = Summe Gesber
+                                       "1 = Summe aller Gesber
+                                       "2 = Umsatzdaten
+        bukrs LIKE bsid-bukrs,
+        gsber LIKE bsid-gsber,
+        waers LIKE bsid-waers,
+        raart TYPE c,                  "Rasterart
+                                       "1 = Netto-Faelligkeit
+                                       "2 = Skonto1-Faelligkeit
+                                       "3 = Zahlungseingang
+                                       "4 = Ueber-Faelligkeit
+        xguts TYPE c,                  "Gutschrift
+        kumum TYPE p,                  "Umsatz
+        anzah TYPE p,                  "Anzahlungen
+        opsum TYPE p,                  "Offene Posten Summe
+        rast1 TYPE p,                  "Rasterfeld 1
+        rast2 TYPE p,                  "Rasterfeld 2
+        rast3 TYPE p,                  "Rasterfeld 3
+        rast4 TYPE p,                  "Rasterfeld 4
+        rast5 TYPE p,                  "Rasterfeld 5
+        rast6 TYPE p,                  "Rasterfeld 6
+      END   OF rbuk.
+*--------------------------------------------------------------------*
+*---- 'RSUM' = Rastertabelle pro Wahrung uber alle Buchungskreise ---*
+*--------------------------------------------------------------------*
+DATA: BEGIN OF rsum OCCURS 30,
+        sortk(1)   TYPE c,             "0 = Summe Gesber
+                                       "1 = Summe aller Gesber
+*       BUKRS LIKE BSID-BUKRS,
+*       GSBER LIKE BSID-GSBER,
+        waers LIKE bsid-waers,
+        raart TYPE c,                  "Rasterart
+                                       "1 = Netto-Faelligkeit
+                                       "2 = Skonto1-Faelligkeit
+                                       "3 = Zahlungseingang
+                                       "4 = Ueber-Faelligkeit
+        xguts TYPE c,                  "Gutschrift
+        kumum TYPE p,                  "Umsatz
+        anzah TYPE p,                  "Anzahlungen
+        opsum TYPE p,                  "Offene Posten Summe
+        rast1 TYPE p,                  "Rasterfeld 1
+        rast2 TYPE p,                  "Rasterfeld 2
+        rast3 TYPE p,                  "Rasterfeld 3
+        rast4 TYPE p,                  "Rasterfeld 4
+        rast5 TYPE p,                  "Rasterfeld 5
+        rast6 TYPE p,                  "Rasterfeld 6
+      END   OF rsum.
+
+*--------------------------------------------------------------------*
+*---- interne Tabelle fur Periodenabgrenzung-------------------------*
+*--------------------------------------------------------------------*
+RANGES: bmonat FOR rfpdo-doprbmon.
+
+*--------------------------------------------------------------------*
+*---- interne Tabelle fur Kreditkontrollbereichsdaten----------------*
+*--------------------------------------------------------------------*
+*ATA: BEGIN OF KREDK OCCURS 10,
+*       KKBER LIKE KNKK-KKBER, "Kreditkontrollbereich
+*       UEDAT LIKE KNKK-UEDAT, "Datum Kreditlimituberschreitung
+*       KLIMK LIKE KNKK-KLIMK, "Kreditkontrollbereichslimit
+*       SSOBL LIKE KNKK-SSOBL, "Relevantes Sonderobligo
+*       SAUFT LIKE KNKK-SAUFT, "Summe Auftragswerte
+*       SKFOR LIKE KNKK-SKFOR, "Summe Forderungen
+*     END OF KREDK.
+
+*--------------------------------------------------------------------*
+*---- interne Tabellen fur Konsistenzcheck Kreditkontrollbereiche ---*
+*--------------------------------------------------------------------*
+*ATA: BEGIN OF KKBERSEL OCCURS 10,
+*       KKBER LIKE KNKK-KKBER, "Kreditkontrollbereich
+*     END OF KKBERSEL.
+
+*ATA: BEGIN OF KKBERGES OCCURS 10,
+*       KKBER LIKE KNKK-KKBER, "Kreditkontrollbereich
+*       BUKRS LIKE T001-BUKRS, "Buchungskreis
+*     END OF KKBERGES.
+
+*--------------------------------------------------------------------*
+*---- In die Felder RP01 bis RP05 werden dynamisch die von aussen ---*
+*---- eingegebenen Rasterpunkte uebertragen -------------------------*
+*--------------------------------------------------------------------*
+DATA: rp01(2)   TYPE p,                                     "   0
+      rp02(2)   TYPE p,                                     "  20
+      rp03(2)   TYPE p,                                     "  40
+      rp04(2)   TYPE p,                                     "  80
+      rp05(2)   TYPE p,                                     " 100
+      rp06(2)   TYPE p,                                     "   1
+      rp07(2)   TYPE p,                                     "  21
+      rp08(2)   TYPE p,                                     "  41
+      rp09(2)   TYPE p,                                     "  81
+      rp10(2)   TYPE p.                                     " 101
+*--------------------------------------------------------------------*
+*---- In die Felder RC01 bis RC10 werden die Rasterpunkte in --------*
+*---- charakterform abgestellt. (fuer REPLACE-Funktion in Variabler -*
+*---- Ueberschrift) -------------------------------------------------*
+*--------------------------------------------------------------------*
+DATA: rc01(4)   TYPE c,                                     "  0
+      rc02(4)   TYPE c,                                     "  20
+      rc03(4)   TYPE c,                                     "  40
+      rc04(4)   TYPE c,                                     "  80
+      rc05(4)   TYPE c,                                     " 100
+      rc06(4)   TYPE c,                                     "   1
+      rc07(4)   TYPE c,                                     "  21
+      rc08(4)   TYPE c,                                     "  41
+      rc09(4)   TYPE c,                                     "  81
+      rc10(4)   TYPE c.                                     " 101
+
+*--------------------------------------------------------------------*
+*---- Felder fur Umsatzkennzeichen ----------------------------------*
+*---- fur Ausweis der Sonderumsatze----------------------------------*
+*--------------------------------------------------------------------*
+DATA: humkz1    LIKE knc3-shbkz,
+      humkz2    LIKE knc3-shbkz,
+      humkz3    LIKE knc3-shbkz,
+      humkz4    LIKE knc3-shbkz,
+      humkz5    LIKE knc3-shbkz,
+      humkz6    LIKE knc3-shbkz,
+      humkz7    LIKE knc3-shbkz,
+      humkz8    LIKE knc3-shbkz,
+      humkz9    LIKE knc3-shbkz,
+      humkz10   LIKE knc3-shbkz.
+
+*--------------------------------------------------------------------*
+*---- 'GAG' = Hilfsfelder fur die Berechnung der Gauss'chen  --------*
+*---- Ausgleichsgeraden. ( Trend ) ----------------------------------*
+*--------------------------------------------------------------------*
+DATA:BEGIN OF gag OCCURS 5,
+              f     TYPE c,            "1 = langfristig
+                                       "2 = mittelfristig
+                                       "3 = kurzfristig
+                                       "4 = letzter Vorgang
+              d(4)  TYPE p,            "Mitteldatum
+              t(4)  TYPE p,            "MW Uberzgustage
+              u(8)  TYPE p,            "MW Umsatz
+              ut(8) TYPE p,            "MW Umsatz * Tage
+              dt(8) TYPE p,            "MW Datum  * Tage
+              dd(8) TYPE p,            "MW Datum  * Datum
+     END OF gag.
+
+*--------------------------------------------------------------------*
+*---- Weitere Hilfsfelder fur die Berechnung der Gauss'chen  --------*
+*---- Ausgleichsgeraden. ( Trend ) ----------------------------------*
+*--------------------------------------------------------------------*
+
+DATA:         lz(4)  TYPE p,           "Letzte Zahlung
+              dm(8)  TYPE p,           "Rechenfeld
+              vw(16) TYPE p,           "Rechenfeld
+              vw1(16) TYPE p,          "Rechenfeld
+              vw2(16) TYPE p.          "Rechenfeld
+
+DATA: BEGIN OF trend,
+        text(7)     TYPE c,
+        trendda(4)  TYPE c,
+        trenddb(4)  TYPE c,
+        trenddc(4)  TYPE c VALUE '/100',
+      END OF trend.
+
+DATA: BEGIN OF s,
+        m(4)     TYPE p,               "Anzahl akzeptierter Mittelwerte
+        d(4)     TYPE p,               "Summe (Datum)
+        t(5)     TYPE p,               "Summe (Tage)
+        dt(8)    TYPE p,               "Summe (Datum * Tage)
+        dd(8)    TYPE p,               "Summe (Datum * Datum)
+        aw(4)    TYPE p,               "Schatzwert f. akt. Uberzugstage
+        ae(9)    TYPE p,               "dto. aufbereitet.
+        bw(4)    TYPE p,               "Tendenz Tage /100 Tage
+        be(9)    TYPE p,               "dto. aufbereitet
+      END OF s.
+
+*--------------------------------------------------------------------*
+*---- E N D E der Hilfsfelder fur Berechnung der Gauss'chen  --------*
+*---- Ausgleichsgeraden. ( Trend ) ----------------------------------*
+*--------------------------------------------------------------------*
+
+
+*---- GBZAEHL - In diesem Feld wird vermerkt, fuer wieviele Ge- ------*
+*----           schaeftsbereiche ein OP-Raster ausgegeben wird. ------*
+*----           Wird das Raster nur fuer einen Geschaeftsbereich ge- -*
+*----           druckt, so entfaellt das Summen-Raster. --------------*
+DATA: gbzaehl(3) TYPE p.
+
+*---- TOP-FLAG '1' = bei TOP-OF-PAGE Einzelpostenueberschrift ausg. --*
+*----          '2' = bei TOP-OF-PAGE Ueberschrift fuer Raster ausgeb. *
+*----          '3' = bei TOP-OF-PAGE ULINE ausgeben. -----------------*
+*----          '4' = bei TOP-OF-PAGE Stammsatzueberschrift ausgeben --*
+DATA: top-flag(1) TYPE c.
+*---- TOP-FLA2 ' ' = bei TOP-OF-PAGE Summenuberschrift ---------------*
+*----          'X' = bei TOP-OF-PAGE Ueberschrift fuer Raster ausgeb. *
+DATA: top-fla2(1) TYPE c.
+
+DATA: batch_op_header TYPE boolean.
+
+*---- SEL-STAMM  'J' = Stammsatz wird ausgewertet                     *
+*---- SEL-POSTN  'J' = Stammsatz hat Posten gerastert                 *
+*----            'N' = Stammsatz hat keine Posten gerastert           *
+*---- SEL-POST2  'J' = Stammsatz hat Posten gerastert                 *
+*----            'N' = Stammsatz hat keine Posten gerastert           *
+DATA: BEGIN OF sel,
+        stamm(1) TYPE c,
+        postn(1) TYPE c,
+        post2(1) TYPE c,
+      END   OF sel.
+
+*---- SATZART  '1' = Stammdaten --------------------------------------*
+*----          '2' = Faelligkeitsraster ------------------------------*
+*----          '3' = Einzelposten ------------------------------------*
+DATA: satzart(1) TYPE c.
+
+*---- RART  =  Erste ausgewaehlte Rasterart --------------------------*
+DATA: rart(1)    TYPE c.
+*---- TAGE  =  Tage nach denen die Posten sortiert sind --------------*
+DATA: tage(4)    TYPE p,
+*---- NTAGE =  Tage fuer Netto-Faelligkeit ---------------------------*
+      ntage(4)   TYPE p,
+*---- STAGE =  Tage fuer Skonto1-Faelligkeit -------------------------*
+      stage(4)   TYPE p,
+*---- ZTAGE =  Tage fuer voraussichtlichen Zahlungseingang -----------*
+      ztage(4)   TYPE p,
+*---- UTAGE =  Tage fuer Ueber-Faelligkeit ---------------------------*
+      utage(4)   TYPE p.
+
+*---- RASTERUU dient zur Sortierung der Einzelposten. Die Posten -----*
+*----          gemaess ihrer Rasterung die Werte '1' bis '6' ---------*
+DATA: rasteruu(1) TYPE c.
+
+*---- RAART  Rasterart -----------------------------------------------*
+*---- Die einzelnen Felder der Feldleiste werden bei SART-OF-SELECTION*
+*---- mit 1 oder 0 bestueckt. ----------------------------------------*
+*ATA: BEGIN OF RAART,
+*       NET(1)   TYPE C,      "X = ausgewaehlt, ' ' = nicht ausgewaehlt
+*       SKT(1)   TYPE C,      "X = ausgewaehlt, ' ' = nicht ausgewaehlt
+*       UEB(1)   TYPE C,      "X = ausgewaehlt, ' ' = nicht ausgewaehlt
+*     END   OF RAART.
+
+DATA: BEGIN OF gb,
+        gsber  LIKE bsid-gsber,
+        waers  LIKE bsid-waers,
+      END   OF gb.
+
+*---------------------------------------------------------------------*
+*---- SAVE_FELDER ---------------------------------------------------*
+*---------------------------------------------------------------------*
+DATA: save_gsber LIKE bsid-gsber.
+DATA: save_waers LIKE bsid-gsber.
+
+*---------------------------------------------------------------------*
+*---- Variable Ueberschriften ----------------------------------------*
+*---------------------------------------------------------------------*
+*ATA: VARUEB1(132),
+*     VARUEB2(132),
+DATA: BEGIN OF varueb1,
+        feld1(40)   TYPE c,
+        feld2(14)   TYPE c,
+        feld3(14)   TYPE c,
+        feld4(14)   TYPE c,
+        feld5(14)   TYPE c,
+        feld6(14)   TYPE c,
+        feld7(14)   TYPE c,
+      END   OF varueb1.
+
+DATA: BEGIN OF varueb2,
+        feld1(40)   TYPE c,
+        feld2(14)   TYPE c,
+        feld3(14)   TYPE c,
+        feld4(14)   TYPE c,
+        feld5(14)   TYPE c,
+        feld6(14)   TYPE c,
+        feld7(14)   TYPE c,
+      END   OF varueb2.
+
+DATA: varueb3(132),
+      varueb4(132),
+      varueb5(132),
+      vartxt1(40),
+      vartxt(40)  TYPE c.
+
+*---------------------------------------------------------------------*
+*---- Variable fur Ausgabe der Sonderumsatze--------------------------*
+*---------------------------------------------------------------------*
+DATA: shbbez LIKE t074t-ltext.
+DATA: asums  TYPE p.                                        "
+
+*---------------------------------------------------------------------*
+*---- Interne Tabelle fur Bezeichnungen der SHBKZ---------------------*
+*---------------------------------------------------------------------*
+DATA: BEGIN OF bezshb OCCURS 10,
+        shbkz LIKE t074t-shbkz,
+        ltext LIKE t074t-ltext,
+      END OF bezshb.
+
+*---------------------------------------------------------------------*
+*---- Interne Tabelle fur Zwischenspeicherung ------------------------*
+*---------------------------------------------------------------------*
+DATA: BEGIN OF blkey,
+        bukrs LIKE bsid-bukrs,
+        belnr LIKE bsid-belnr,
+        gjahr LIKE bsid-gjahr,
+        buzei LIKE bsid-buzei,
+      END   OF blkey.
+
+DATA: BEGIN OF rtage,
+        ntage LIKE ntage,
+        stage LIKE stage,
+        ztage LIKE ztage,
+        utage LIKE utage,
+     END   OF rtage.
+
+DATA: BEGIN OF hbsid OCCURS 10.
+        INCLUDE STRUCTURE bsid.
+        INCLUDE STRUCTURE bsega.
+        INCLUDE STRUCTURE rtage.
+DATA: END   OF hbsid.
+
+DATA: BEGIN OF refbl OCCURS 10.
+        INCLUDE STRUCTURE blkey.
+        INCLUDE STRUCTURE rtage.
+DATA: END   OF refbl.
+
+DATA: BEGIN OF hknb1 OCCURS 10.
+        INCLUDE STRUCTURE knb1.
+DATA: END   OF hknb1.
+
+DATA: BEGIN OF ht001 OCCURS 10.
+        INCLUDE STRUCTURE t001.
+DATA: END   OF ht001.
+
+*---Saldo der Uberfalligen Posten in Hauswahrung --------------------*
+*ATA: UEBSALD    LIKE RFSDO-DOPRUEBS.      "Saldo uberfallige Posten
+DATA: uebsaldo(8) TYPE p.              "Saldo uberfallige Posten
+
+*---------------------------------------------------------------------*
+*---- Interne Tabelle fur Ausgabe der Obligos ------------------------*
+*---------------------------------------------------------------------*
+DATA: BEGIN OF aobligo OCCURS 12,
+        obart TYPE c,             "Flag fur Obligoart 1 = Kontokorrent
+                                       "                   2 = SHBKZ
+                                  "                   3 = sonstige SHB
+        shbkz LIKE t074t-shbkz,        "SHB-Kennzeichen
+        ltext LIKE t074t-ltext,        "Bezeichnung
+        oblig TYPE p,                  "Obligobetrag
+      END OF aobligo.
+DATA: ausflag TYPE c.     "verhindert uline in Verdichtungsstufe 6
+
+*---------------------------------------------------------------------*
+*---- Declarationen fur Accessibility /ALV GRID ----------------------*
+*---------------------------------------------------------------------*
+DATA: acc_mode TYPE c.
+DATA: uebtext(22) TYPE c.
+DATA: uektext(15)  TYPE c.
+DATA: tittext(100) TYPE c.
+DATA: dattext(10) TYPE c.
+
+DATA: BEGIN OF rtab_alv OCCURS 30,
+*       SORTK(1)   TYPE C,             "0 = Summe Gesber
+*                                      "1 = Summe aller Gesber
+*                                      "2 = Umsatzdaten
+        bukrs LIKE bsid-bukrs,
+        kunnr LIKE kna1-kunnr,
+        busab LIKE knb1-busab,
+        sortl LIKE kna1-sortl,
+        land1 LIKE kna1-land1,
+        gsber LIKE bsid-gsber,
+        waers LIKE bsid-waers,
+*       hwaer like rf140-hwaer,
+        raart LIKE rf140-raart,        "Rasterart
+        shkzg LIKE bsid-shkzg,
+*       XGUTS TYPE C,                  "Gutschrift
+        kumum LIKE rf140-kumumhw,      "Umsatz
+        anzah LIKE rf140-anzbthw,      "Anzahlungen
+        opsum LIKE rf140-gsaldd,       "Offene Posten Summe
+        rast1 LIKE rf140-rast1,        "Rasterfeld 1
+        rast2 LIKE rf140-rast2,        "Rasterfeld 2
+        rast3 LIKE rf140-rast3,        "Rasterfeld 3
+        rast4 LIKE rf140-rast4,        "Rasterfeld 4
+        rast5 LIKE rf140-rast5,        "Rasterfeld 5
+        rast6 LIKE rf140-rast6,        "Rasterfeld 6
+      END   OF rtab_alv.
+
+*"General Data
+TYPE-POOLS: slis.
+*DATA: BEGIN OF GT_OUTTAB OCCURS 0.
+*        INCLUDE STRUCTURE rtab_alv.
+*DATA: END OF GT_OUTTAB.
+DATA: gs_layout TYPE slis_layout_alv,
+*      G_EXIT_CAUSED_BY_CALLER,
+*      GS_EXIT_CAUSED_BY_USER TYPE SLIS_EXIT_BY_USER,
+      g_repid LIKE sy-repid,
+      g_grid_title TYPE  lvc_title.
+*"Callback
+*Data: GT_LIST_TOP_OF_PAGE TYPE SLIS_T_LISTHEADER,
+*      G_STATUS_SET   TYPE SLIS_FORMNAME VALUE 'PF_STATUS_SET',
+DATA: g_user_command TYPE slis_formname VALUE 'USER_COMMAND'.
+*      G_TOP_OF_PAGE  TYPE SLIS_FORMNAME VALUE 'TOP_OF_PAGE',
+*      G_TOP_OF_LIST  TYPE SLIS_FORMNAME VALUE 'TOP_OF_LIST',
+*      G_END_OF_LIST  TYPE SLIS_FORMNAME VALUE 'END_OF_LIST'.
+*"Variants
+DATA: gs_variant LIKE disvariant,
+      g_save.
+
+* Global structure of list
+* fieldcatalog
+DATA:   ls_fieldcat TYPE slis_fieldcat_alv.
+DATA:   gt_fieldcat TYPE slis_t_fieldcat_alv WITH HEADER LINE.
+* sort
+*DATA:   GT_SORT     TYPE SLIS_T_SORTINFO_ALV.
+* events
+*DATA:   GT_EVENTS   TYPE SLIS_T_EVENT.
+
+*----- Structure for specific color settings ---------------------------
+*DATA:   COL_TAB_T TYPE SLIS_T_SPECIALCOL_ALV,
+*        COL_TAB   TYPE SLIS_SPECIALCOL_ALV.
+DATA:   g_tabname TYPE slis_tabname VALUE 'RTAB_ALV'.
+
+* print
+*DATA:   GS_PRINT    TYPE SLIS_PRINT_ALV.
+
+*---------------------------------------------------------------------*
+*---- FIELD-GROUPS                            ------------------------*
+*---------------------------------------------------------------------*
+FIELD-GROUPS:
+          header,
+          stammdaten,
+          op-raster,
+          einzelposten.
+
+INSERT
+  knb1-bukrs                           " Buchungskreis
+  knb1-busab                           " Sachbearbeiter
+  uebsaldo                             " Saldo uberfallige Posten
+  kna1-kunnr                           " Kontonummer
+  satzart                              " Satzart
+  rtab-sortk                           " Sortkz fuer Tabelle RTAB
+                                       " '0' = normale Eintraege
+                                       " '1' = Summeneintraege
+  gb                                   " Geschaeftsbereich
+                                       " - GB-GSBER
+                                       " - GB-WAERS
+  rasteruu         " Kennzeichen fuer Detailposten bzw Raster
+  rtab-xguts       " Flag fur Forderungen und Gutschrift
+*---------------- ab hier nur fuer Einzelposten ----------------------*
+  tage                                 " Rastertage  fuer Detailposten
+  bsid-umskz                           " Umsatzkennzeichen
+  bsid-blart                           " Belegart
+* BSID-ZUONR         " Zuordnungsnummer
+  bsid-belnr                           " Belegnummer
+  bsid-buzei                           " Belegzeile
+INTO header.
+
+INSERT
+* Addressdaten
+  adrs-line0                           " 1. Zeile Adressenaufbereitung
+  adrs-line1                           " 2. "     "
+  adrs-line2                           " 3. "     "
+  adrs-line3                           " 4. "     "
+  adrs-line4                           " 5. "     "
+  adrs-line5                           " 6. "     "
+  adrs-line6                           " 7. "     "
+* ADRS-LINE7         " 8. "     "
+* ADRS-LINE8         " 9. "     "
+* ADRS-LINE9         " 10."     "
+* Umsatzdaten
+  c-kumum                              " Umsatz
+  c-babzg                              " Berechtigt. Abzuege
+  c-uabzg                              " Unberechtigt. Abzuege
+  c-kzins                              " Zinszahlungen
+  c-kumag                              " Kum. Jahresausgleich
+* Warenkreditversicherung
+  knb1-vrsnr                           " Vertragsnummer
+  knb1-vrbkz                           " Institutsnummer
+  knb1-vlibb                           " Versicherungssumme
+  knb1-verdt                           " Gultig bis
+  knb1-vrszl                           " Ziel-Monate
+  knb1-vrspr                           " Selbstbeiteiligung in %
+* Obligos
+  c-saldo                              " Saldo ohne SHB-Vorgange
+* C-WEXOB          " Wechselobligo
+* C-ANZOB          " Anzahlungsobligo
+* C-ZANFB          " Zahlungsanforderungen
+  c-umkz1                                                   "SHBKZ 1
+  c-sums1                              "Sonderumsatz 1
+  c-umkz2                                                   "SHBKZ 2
+  c-sums2                              "Sonderumsatz 2
+  c-umkz3                                                   "SHBKZ 3
+  c-sums3                              "Sonderumsatz 3
+  c-umkz4                                                   "SHBKZ 4
+  c-sums4                              "Sonderumsatz 4
+  c-umkz5                                                   "SHBKZ 5
+  c-sums5                              "Sonderumsatz 5
+  c-umkz6                                                   "SHBKZ 6
+  c-sums6                              "Sonderumsatz 6
+  c-umkz7                                                   "SHBKZ 7
+  c-sums7                              "Sonderumsatz 7
+  c-umkz8                                                   "SHBKZ 8
+  c-sums8                              "Sonderumsatz 8
+  c-umkz9                                                   "SHBKZ 9
+  c-sums9                              "Sonderumsatz 9
+  c-umkz10                                                  "SHBKZ 10
+  c-sums10                             "Sonderumsatz 10
+  c-sonob                              " Sonst. Obligen
+* Limits
+* KNKA-KLIMG       "Gesamtkreditlimit
+* KNKA-DLAUS       "Datum letzte Auskunft
+* KREDK            "Kreditkontrollbereichsdaten
+  c-agobli                             " Absolutes Gesamtobligo
+* C-KREUEB         " Kreditueberschr.
+* C-RGOBLI         " Relatives Gesamtobligo
+* Zahlungdaten
+  c-zvtyp                              "Flag Skonto oder Nettozahler
+  c-zvper                              "letze Zahlungsperiode
+  c-zvverzug                           "Durchschittliche Verzugstage
+  knb1-zterm                           "Zahlungsbedingung
+  knb1-xverr                           "Zahlungsverrechnung
+INTO stammdaten.
+
+INSERT
+  rtab-raart                           "Rasterart
+  rtab-kumum                           "Umsatz
+  rtab-anzah                           "Anzahlungen
+  rtab-opsum                           "Offene Posten Summe
+  rtab-rast1                           "Rasterfeld 1
+  rtab-rast2                           "Rasterfeld 2
+  rtab-rast3                           "Rasterfeld 3
+  rtab-rast4                           "Rasterfeld 4
+  rtab-rast5                           "Rasterfeld 5
+  rtab-rast6                           "Rasterfeld 6
+  rtab-kunnr
+  rtab-sortl
+  rtab-land1
+  rtab-gsber
+INTO op-raster.
+
+INSERT
+  bsid-budat                           " Buchungsdatum
+  bsid-bldat                           " Belegdatum
+  bsid-cpudt                           " CPU-Datum
+* BKPF-USNAM         " User-ID
+  bsid-waers                           " Wahrungsschluessel
+  bsega-netdt                          " Nettofaelligkeitsdatum
+* FAEDE-NETDT        " Nettofaelligkeitsdatum
+  bsid-zfbdt                           " Zahlungsfristen-Basisdatum
+  bsid-bschl                           " Buchungsschluessel
+  bsid-zlsch                           " Zahlungsschluessel
+  bsid-manst                           " Mahnstufe
+  shbetrag                             " Hauswaehrungsbetrag
+  bsega-dmshb                          " Hauswaehrungsbetrag
+  bsega-wrshb                          " Fremwaehrungsbetrag
+INTO einzelposten.
+
+begin_of_block 1.
+*ELECT-OPTIONS:
+*      GESBER   FOR BSID-GSBER.
+SELECT-OPTIONS:
+       uebesal2 FOR rfsdo-doprueb2 NO-DISPLAY.    "Summe uberfallige Posten
+PARAMETERS:
+       xnurford  LIKE rfpdo1-doprxnfo NO-DISPLAY.
+SELECT-OPTIONS:
+       vertage  FOR rfpdo1-doprvztg NO-DISPLAY.
+PARAMETERS:
+       monat    LIKE rfpdo-doprbmon NO-DISPLAY.
+SELECT-OPTIONS:
+       kksaldo2 FOR rfsdo-doprsal2 NO-DISPLAY,    "Saldovortrag
+       agoblig2 FOR rfsdo-doprago2 NO-DISPLAY.    "Absolutes Obligo
+
+*      RGOBLIGO FOR RFSDO-DOPRRGOB.          "Relatives Obligo
+
+SELECT-OPTIONS:
+*      LAND     FOR KNA1-LAND1,
+*      KONTENGR FOR KNA1-KTOKD,
+*      SACHBEAR FOR KNB1-BUSAB,
+       akonts   FOR knb1-akont NO-DISPLAY,
+       akontp   FOR bsid-hkont NO-DISPLAY.
+
+SELECT-OPTIONS:
+       berabzu2 FOR rfsdo-doprbabz NO-DISPLAY,
+       unbabzu2 FOR rfsdo-dopruabz NO-DISPLAY,
+       zinse2   FOR rfsdo-doprkzin NO-DISPLAY,
+       jhrausg2 FOR rfsdo-doprkuma NO-DISPLAY.
+*      BERABZUG FOR BEABZUG NO-DISPLAY,       "Berechtigter Abzug
+*      UNBABZUG FOR UBABZUG NO-DISPLAY,       "Unberechtigter Abzug
+*      ZINSEN   FOR KUMZINS NO-DISPLAY,       "Kumulierter Zins
+*      JHRAUSGL FOR JAHRAUG NO-DISPLAY.       "Kumulierter Jahresausgl.
+SELECT-OPTIONS:
+       budat    FOR bsid-budat NO-DISPLAY,
+       bldat    FOR bsid-bldat NO-DISPLAY,
+       netdt    FOR bsega-netdt NO-DISPLAY.
+
+PARAMETERS:     n_belege    LIKE rfpdo-bpetnbel
+                                   DEFAULT 'X' NO-DISPLAY,   "Normale Belege.
+                stat_blg    LIKE rfpdo-bpetsbel NO-DISPLAY.  "Statistische Belege
+end_of_block 1.
+begin_of_block 2.
+PARAMETERS:
+       sortart  LIKE rfpdo-doprsoar DEFAULT '1' NO-DISPLAY,
+       verdicht LIKE rfpdo2-doprver2 DEFAULT '0' NO-DISPLAY,
+       rastverd LIKE rfpdo-doprrast DEFAULT '0' NO-DISPLAY,
+       konzvers LIKE rfpdo-dopokonz NO-DISPLAY,   "Konzernversion
+       xbukrdat LIKE rfpdo3-allgbukd DEFAULT 0 NO-DISPLAY, "Bukr.daten
+       kausgabe LIKE rfpdo3-allgkaor NO-DISPLAY.
+*      SELECTION-SCREEN BEGIN OF LINE.
+*      SELECTION-SCREEN COMMENT 01(30) TEXT-030.
+PARAMETERS: rart-net LIKE rfpdo-doprrnet DEFAULT ' ' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 33(01) TEXT-028.
+PARAMETERS: rart-skt LIKE rfpdo-doprrskt DEFAULT ' ' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 35(01) TEXT-028.
+PARAMETERS: rart-zhl LIKE rfpdo-doprrzhl DEFAULT ' ' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 37(01) TEXT-028.
+PARAMETERS: rart-ueb LIKE rfpdo-doprrueb DEFAULT 'X' NO-DISPLAY.
+*      SELECTION-SCREEN END OF LINE.
+
+*SELECTION-SCREEN BEGIN OF LINE.
+*SELECTION-SCREEN COMMENT 01(30) text-026 for field rastbis1.
+*SELECTION-SCREEN POSITION pos_low.
+PARAMETERS: rastbis1 LIKE rfpdo1-allgrogr DEFAULT '000' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 35(02) TEXT-027.
+PARAMETERS: rastbis2 LIKE rfpdo1-allgrogr DEFAULT '020' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 41(02) TEXT-027.
+PARAMETERS: rastbis3 LIKE rfpdo1-allgrogr DEFAULT '040' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 47(02) TEXT-027.
+PARAMETERS: rastbis4 LIKE rfpdo1-allgrogr DEFAULT '080' NO-DISPLAY.
+*      SELECTION-SCREEN COMMENT 53(02) TEXT-027.
+PARAMETERS: rastbis5 LIKE rfpdo1-allgrogr DEFAULT '100' NO-DISPLAY.
+*SELECTION-SCREEN END OF LINE.
+
+*SELECTION-SCREEN BEGIN OF LINE.
+*SELECTION-SCREEN COMMENT 01(31) text-029.                      "N740800
+*SELECTION-SCREEN COMMENT 01(31) text-029 FOR FIELD faktor.      "N740800
+*SELECTION-SCREEN POSITION pos_low.
+PARAMETERS:  faktor LIKE rfpdo-doprfakt DEFAULT '0' NO-DISPLAY.
+*SELECTION-SCREEN COMMENT 35(1) text-028.                       "N740800
+*SELECTION-SCREEN COMMENT 35(1) text-028 FOR FIELD stellen.      "N740800
+PARAMETERS:  stellen LIKE rfpdo-doprfakt DEFAULT '0' NO-DISPLAY.
+*SELECTION-SCREEN END OF LINE.
+PARAMETERS: pzuor    LIKE rfpdo2-doprzuor DEFAULT 'X' NO-DISPLAY.
+PARAMETERS: xgetausw LIKE rfpdo1-doprxgaw NO-DISPLAY.
+PARAMETERS: umsatzkz LIKE rfpdo1-doprshbo NO-DISPLAY. "DEFAULT 'WBSA'.
+
+* ---- Select-Option fur uberfalligen Saldo
+PARAMETERS:
+       xhitlist  LIKE rfpdo1-doprhitl NO-DISPLAY.
+PARAMETERS:
+       title       LIKE rfpdo1-allgline NO-DISPLAY,
+       listsep     LIKE rfpdo-allglsep NO-DISPLAY,
+       mikfiche    LIKE rfpdo-allgmikf NO-DISPLAY.
+PARAMETERS:
+       p_lvar    LIKE gs_variant-variant DEFAULT space MODIF ID 508 NO-DISPLAY.
+end_of_block 2.
+
+
+
+*======Add-on datas
+*=========== TYPES
+
+*=========== DATA FOR PROGRAM
+TABLES: vbpa, faglflexa.
+
+DATA: g_waers LIKE t001-waers,
+      g_erkrs like TKA01-ERKRS.
+
+DATA: BEGIN OF it_data OCCURS 0,
+*---for program
+        kunnr     LIKE bsid-kunnr,
+        belnr     LIKE bsid-belnr,
+        gjahr     LIKE bsid-gjahr,
+        buzei     LIKE bsid-buzei,
+*---for output
+        vbeln     LIKE bsid-vbeln,
+        bukrs     LIKE bsid-bukrs,
+        name1     LIKE kna1-name1,
+        prctr     LIKE bsid-prctr,
+        netdt     LIKE rfposxext-faedt,
+        dmbtr     LIKE bsid-dmbtr,
+        land1     LIKE vbpa-land1,
+        pernr     LIKE vbpa-pernr,
+*---for program
+        augbl     LIKE bsid-augbl,
+        hkont     LIKE bsid-hkont,
+      END OF it_data.
+
+*---for count due date
+DATA: BEGIN OF it_over_due OCCURS 0,
+        day TYPE i,
+        date TYPE d,
+        prns TYPE i,
+        item TYPE i,
+        day_name(30) TYPE c,
+        prn_name(30) TYPE c,
+      END OF it_over_due.
+
+*=========== DATA FOR LIST
+*---for ALV
+TYPE-POOLS: slis.
+
+DATA: it_field TYPE slis_t_fieldcat_alv,
+      wa_field LIKE LINE OF it_field,
+      it_sort TYPE slis_t_sortinfo_alv,
+      wa_sort LIKE LINE OF it_sort.
+
+*---for output data
+DATA: BEGIN OF it_output OCCURS 0,
+        kunnr       LIKE bsid-kunnr,
+        belnr       LIKE bsid-belnr,
+        name1       LIKE kna1-name1,
+        prctr       LIKE bsid-prctr,
+        land1       LIKE vbpa-land1,
+        pernr       LIKE vbpa-pernr,
+        faedt       LIKE rfposxext-faedt,
+        dmbtr       LIKE bsid-dmbtr,
+        dmbtr0     LIKE bsid-dmbtr,
+        dmbtr1     LIKE bsid-dmbtr,
+        dmbtr2     LIKE bsid-dmbtr,
+        dmbtr3     LIKE bsid-dmbtr,
+        dmbtr4     LIKE bsid-dmbtr,
+        dmbtr5     LIKE bsid-dmbtr,
+        dmbtr6     LIKE bsid-dmbtr,
+        dmbtr7     LIKE bsid-dmbtr,
+        dmbtr8     LIKE bsid-dmbtr,
+        dmbtr9     LIKE bsid-dmbtr,
+        dmbtr10    LIKE bsid-dmbtr,
+        dmbtr11    LIKE bsid-dmbtr,
+        dmbtr_d0   LIKE bsid-dmbtr,
+        dmbtr_d1   LIKE bsid-dmbtr,
+        dmbtr_d2   LIKE bsid-dmbtr,
+        dmbtr_d3   LIKE bsid-dmbtr,
+        dmbtr_d4   LIKE bsid-dmbtr,
+        dmbtr_d5   LIKE bsid-dmbtr,
+        dmbtr_d6   LIKE bsid-dmbtr,
+        dmbtr_d7   LIKE bsid-dmbtr,
+        dmbtr_d8   LIKE bsid-dmbtr,
+        dmbtr_d9   LIKE bsid-dmbtr,
+        dmbtr_d10  LIKE bsid-dmbtr,
+        dmbtr_d11  LIKE bsid-dmbtr,
+        waers      LIKE t001-waers,
+      END OF it_output.
+
+*=========== SELECTION-SCREEN
+SELECTION-SCREEN BEGIN OF BLOCK bk01 WITH FRAME.
+
+PARAMETERS: p_bukrs LIKE bsid-bukrs DEFAULT 'TW01',
+            p_date LIKE bapi3007-key_date DEFAULT sy-datum.
+SELECT-OPTIONS: s_prctr FOR faglflexa-prctr,
+                s_land1 FOR vbpa-land1,
+                s_pernr FOR vbpa-pernr,
+                s_kunnr FOR bsid-kunnr.
+
+SELECTION-SCREEN END OF BLOCK bk01.
+
+
+SELECTION-SCREEN BEGIN OF BLOCK bk02 WITH FRAME.
+
+PARAMETERS: p_prn0(3)  TYPE n.
+
+SELECTION-SCREEN BEGIN OF LINE.
+SELECTION-SCREEN: COMMENT (10) text-s01.
+PARAMETERS: p_day1(3)  TYPE n,
+            p_day2(3)  TYPE n,
+            p_day3(3)  TYPE n,
+            p_day4(3)  TYPE n,
+            p_day5(3)  TYPE n,
+            p_day6(3)  TYPE n,
+            p_day7(3)  TYPE n,
+            p_day8(3)  TYPE n,
+            p_day9(3)  TYPE n,
+            p_day10(3) TYPE n.
+SELECTION-SCREEN END OF LINE.
+
+SELECTION-SCREEN BEGIN OF LINE.
+SELECTION-SCREEN: COMMENT (10) text-s02.
+PARAMETERS: p_prn1(3)  TYPE n,
+            p_prn2(3)  TYPE n,
+            p_prn3(3)  TYPE n,
+            p_prn4(3)  TYPE n,
+            p_prn5(3)  TYPE n,
+            p_prn6(3)  TYPE n,
+            p_prn7(3)  TYPE n,
+            p_prn8(3)  TYPE n,
+            p_prn9(3)  TYPE n,
+            p_prn10(3) TYPE n.
+SELECTION-SCREEN END OF LINE.
+
+SELECTION-SCREEN END OF BLOCK bk02.
+
+
+SELECTION-SCREEN BEGIN OF BLOCK bk03 WITH FRAME.
+
+PARAMETERS: p_layout TYPE slis_vari.
+
+SELECTION-SCREEN END OF BLOCK bk03.

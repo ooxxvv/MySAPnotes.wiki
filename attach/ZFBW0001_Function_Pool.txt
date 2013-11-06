@@ -1,0 +1,10 @@
+FUNCTION-POOL ZFBW0001.                     "MESSAGE-ID ..
+
+*-----For get standard financial statement versions
+DATA: it_node_st LIKE snodetext OCCURS 0 WITH HEADER LINE .
+
+*----------只是用來讓程式方便調用 Structure ，不會放任何資料進去
+CONSTANTS: cw_reference_range LIKE ZBWS0002 VALUE '',
+           cw_hkont_range     LIKE ZBWS0004 VALUE '',
+           cw_tag_range       LIKE ZBWS0003 VALUE ''.
+*----------

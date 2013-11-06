@@ -1,0 +1,2693 @@
+FUNCTION z_co_ckm3.
+*"----------------------------------------------------------------------
+*"*"區域介面：
+*"  IMPORTING
+*"     REFERENCE(PI_KALNR) TYPE  CK_KALNR OPTIONAL
+*"     REFERENCE(PI_BWKEY) TYPE  BWKEY OPTIONAL
+*"     REFERENCE(PI_MATNR) TYPE  MATNR OPTIONAL
+*"     REFERENCE(PI_BDATJ) TYPE  BDATJ OPTIONAL
+*"     REFERENCE(PI_POPER) TYPE  POPER OPTIONAL
+*"     REFERENCE(PI_CURTP) LIKE  CKI_ML_CTY-CURTP DEFAULT '10'
+*"     REFERENCE(PI_PRTYP) TYPE  CK_PRTYP DEFAULT 'V'
+*"     REFERENCE(PI_BWTAR) TYPE  BWTAR_D OPTIONAL
+*"     REFERENCE(PI_VBELN) TYPE  VBELN OPTIONAL
+*"     REFERENCE(PI_POSNR) TYPE  POSNR OPTIONAL
+*"     REFERENCE(PI_PSPNR) TYPE  PS_PSP_PNR OPTIONAL
+*"     REFERENCE(PI_USE_BUFFER) TYPE  FLAG OPTIONAL
+*"     REFERENCE(PI_MATKZ) LIKE  SY-TABIX DEFAULT '0'
+*"     REFERENCE(PI_EXPAND_ALL) TYPE  FLAG DEFAULT 'X'
+*"     REFERENCE(PI_ONLY_HEADER) TYPE  FLAG OPTIONAL
+*"     REFERENCE(PI_CKMLHD) LIKE  CKMLHD STRUCTURE  CKMLHD OPTIONAL
+*"  EXPORTING
+*"     VALUE(E_CKMLHD) LIKE  CKMLHD STRUCTURE  CKMLHD
+*"     VALUE(E_MBEW) LIKE  MBEW STRUCTURE  MBEW
+*"  TABLES
+*"      YT_CKM3 STRUCTURE  ZSCKM3_OUT OPTIONAL
+*"      YT_CKMLHD STRUCTURE  CKMLHD OPTIONAL
+*"      YT_CKMLPR STRUCTURE  CKMLPR OPTIONAL
+*"      YT_CKMLPP STRUCTURE  CKMLPP OPTIONAL
+*"      YT_CKMLCR STRUCTURE  CKMLCR OPTIONAL
+*"  EXCEPTIONS
+*"      NO_DATA_FOUND
+*"      INPUT_DATA_INCONSISTENT
+*"      LOCK_SYSTEM_FAILURE
+*"      INTERNAL_ERROR
+*"      NO_DATA_REQUESTED
+*"----------------------------------------------------------------------
+
+  REFRESH: yt_ckm3, yt_ckmlhd, yt_ckmlpr, yt_ckmlpp, yt_ckmlcr.
+  CLEAR: yt_ckm3, yt_ckmlhd, yt_ckmlpr, yt_ckmlpp, yt_ckmlcr, e_mbew, e_ckmlhd,  g_flg.
+  PERFORM clear_ckm3_variable_all USING pi_matkz.
+
+  g_xflag_refresh = pi_use_buffer.
+
+  IF pi_ckmlhd IS NOT INITIAL.
+    gf_ckmlhd = pi_ckmlhd.
+  ELSEIF  pi_kalnr IS INITIAL.
+
+    SELECT SINGLE *  INTO gf_ckmlhd
+    FROM ckmlhd
+           WHERE ckmlhd~matnr = pi_matnr
+           AND   ckmlhd~bwkey = pi_bwkey
+           AND   ckmlhd~bwtar = pi_bwtar
+           AND   ckmlhd~vbeln = pi_vbeln
+           AND   ckmlhd~posnr = pi_posnr
+           AND   ckmlhd~pspnr = pi_pspnr.
+
+
+  ELSEIF pi_kalnr IS NOT INITIAL.
+
+    SELECT SINGLE * INTO gf_ckmlhd
+    FROM ckmlhd
+    WHERE ckmlhd~kalnr = pi_kalnr.
+
+  ELSE.
+    RAISE no_data_found.
+  ENDIF.
+
+  CHECK sy-subrc = 0.
+  MOVE gf_ckmlhd TO e_ckmlhd.
+
+
+  IF e_mbew IS REQUESTED.
+
+    CALL FUNCTION 'MBEW_SINGLE_READ'
+      EXPORTING
+*   KZRFB                   = ' '
+*       maxtz                   = 0
+        matnr                   =  e_ckmlhd-matnr
+        bwkey                   =  e_ckmlhd-bwkey
+        bwtar                   =  e_ckmlhd-bwtar
+*   SPERRMODUS              = ' '
+*   STD_SPERRMODUS          = ' '
+     IMPORTING
+       wmbew                   = e_mbew
+     EXCEPTIONS
+       lock_on_mbew            = 1
+       lock_system_error       = 2
+       wrong_call              = 3
+       not_found               = 4
+       OTHERS                  = 5
+              .
+  ENDIF.
+
+
+  lf_kalnr-kalnr = gf_ckmlhd-kalnr.
+  APPEND lf_kalnr TO t_kalnr.
+
+*Find Material Ledger's information, header
+  CALL FUNCTION 'CKMS_HEADER_READ_WITH_ITAB'
+    EXPORTING
+      refresh_buffer          = ' '
+    TABLES
+      in_kalnr                = t_kalnr
+      out_ckmlhd              = t_ckmlhd
+      out_ckmlpr              = t_ckmlpr
+    EXCEPTIONS
+      no_data_found           = 1
+      input_data_inconsistent = 2
+      lock_system_failure     = 3
+      internal_error          = 4
+      no_data_requested       = 5
+      OTHERS                  = 6.
+
+  CHECK sy-subrc = 0.
+  READ TABLE t_ckmlhd INDEX 1.
+  READ TABLE t_ckmlpr WITH KEY curtp = pi_curtp.
+
+*4. CKM3 Period Data.
+  CALL FUNCTION 'CKMS_PERIOD_READ_WITH_ITAB'
+    EXPORTING
+      i_bdatj_1               = pi_bdatj
+      i_poper_1               = pi_poper
+      i_untper                = '000'
+      i_call_by_reporting     = 'X'
+    TABLES
+      t_kalnr                 = t_kalnr
+      t_ckmlpp                = t_ckmlpp
+      t_ckmlcr                = t_ckmlcr
+    EXCEPTIONS
+      no_data_found           = 1
+      input_data_inconsistent = 2
+      buffer_inconsistent     = 3
+      OTHERS                  = 4.
+
+*****************************************************
+  IF pi_only_header = 'X'.
+    yt_ckmlhd[] = t_ckmlhd[].
+    yt_ckmlpr[] = t_ckmlpr[].
+    yt_ckmlpp[] = t_ckmlpp[].
+    yt_ckmlcr[] = t_ckmlcr[].
+    RETURN.
+  ENDIF.
+
+  IF pi_use_buffer = 'X'.
+    DATA: l_buffer TYPE c VALUE ' '.
+    READ TABLE gt_ckm3 WITH KEY  kalnr = gf_ckmlhd-kalnr
+                                 pi_bdatj = pi_bdatj
+                                 pi_poper = pi_poper BINARY SEARCH .
+    IF sy-subrc = 0.
+      l_buffer = 'X'.
+      LOOP AT gt_ckm3 FROM sy-tabix.
+        IF NOT ( gt_ckm3-kalnr    = gf_ckmlhd-kalnr AND
+                 gt_ckm3-pi_bdatj = pi_bdatj AND
+                 gt_ckm3-pi_poper = pi_poper ).
+          EXIT.
+        ENDIF.
+        CLEAR: yt_ckm3.
+        MOVE-CORRESPONDING gt_ckm3 TO yt_ckm3.
+        APPEND yt_ckm3.
+        CLEAR: yt_ckm3.
+      ENDLOOP.
+      SORT yt_ckm3 BY categ level.
+    ENDIF.
+    IF l_buffer = 'X'.
+      yt_ckmlhd[] = t_ckmlhd[].
+      yt_ckmlpr[] = t_ckmlpr[].
+      yt_ckmlpp[] = t_ckmlpp[].
+      yt_ckmlcr[] = t_ckmlcr[].
+      RETURN.
+    ENDIF.
+  ENDIF.
+******************************************************************
+
+  CLEAR: gt_mls,
+    gf_mlkey,
+*    gf_ckmlhd,
+    gf_ckmlpp,
+    gt_ckmlcr,
+    gt_closing_doc,
+*    g_xflag_all_docs_read,
+    gf_bvalt_info,
+    gt_bvalt_info.
+*    g_page_number.
+
+  gt_ckmlcr[] = t_ckmlcr[].
+  gf_ckmlpp = t_ckmlpp.
+*  gf_ckmlhd = t_ckmlhd.
+
+  gf_mlkey-untper = '000'.
+  gf_mlkey-run_id = '000000000000'.
+  gf_mlkey-curtp = pi_curtp.
+  gf_mlkey-kalnr = gf_ckmlhd-kalnr.
+  gf_mlkey-bdatj = pi_bdatj.
+  gf_mlkey-poper = pi_poper.
+  gf_mlkey-bwkey = gf_ckmlhd-bwkey.
+  gf_mlkey-matnr = gf_ckmlhd-matnr.	
+  gf_mlkey-bwtar = gf_ckmlhd-bwtar.
+  gf_mlkey-vbeln = gf_ckmlhd-vbeln.  	
+  gf_mlkey-posnr = gf_ckmlhd-posnr.
+  gf_mlkey-pspnr = gf_ckmlhd-pspnr.
+
+
+*Find category in CKM3
+*  PERFORM mls_read_mlcd USING kalnr
+*                              pi_bdatj
+*                              pi_poper
+*                        CHANGING lt_mlcd lt_mlcd_not_alloc.
+  PERFORM mls_read_mlcd USING gf_mlkey-untper gf_mlkey-run_id
+                              gf_mlkey-kalnr
+                              gf_mlkey-bdatj gf_mlkey-poper
+                        CHANGING lt_mlcd lt_mlcd_not_alloc.
+
+
+  PERFORM mls_convert_totals USING lt_mlcd
+                              CHANGING lt_mls.
+
+* convert MLCD data to bvalt lines
+  PERFORM mls_set_buffer_bvalt_info USING lt_mlcd.
+  PERFORM mls_convert_mlcd USING lt_mlcd lt_mlcd_not_alloc
+                           CHANGING lt_mls_mlcd.
+  APPEND LINES OF lt_mls_mlcd TO lt_mls.
+
+* build vmat lines by summing all bvalt lines of multilevel consump.
+  DATA: lt_mls_vmat TYPE t_mls.
+  PERFORM mls_build_sum_lines USING 4 lt_mls
+                              CHANGING lt_mls_vmat.
+  APPEND LINES OF lt_mls_vmat TO lt_mls.
+  SORT lt_mls BY categ ptyp vmat bvalt curtp.
+
+
+* build ptyp lines by summing all level 3 lines, i.e. vmat lines and
+* bvalt lines of NOT multilevel consump.
+  DATA: lt_mls_ptyp TYPE t_mls.
+  PERFORM mls_build_sum_lines USING 3 lt_mls
+                              CHANGING lt_mls_ptyp.
+
+  APPEND LINES OF lt_mls_ptyp TO lt_mls.
+  SORT lt_mls BY categ ptyp vmat bvalt curtp.
+
+* hide "resttopf"-bvalt lines which are unique for the according ptyp
+  PERFORM mls_hide_resttopf CHANGING lt_mls.
+
+
+* read documents which are not aggregated by MLCD
+  DATA: lt_mls_docs TYPE t_mls,
+        l_ptyp_dummy TYPE f_mls-ptyp,                       " initial
+        l_bvalt_dummy TYPE f_mls-bvalt.                     " initial
+  PERFORM mls_read_docs USING c_only_not_mlcd_docs c_do_not_use_key
+                              l_ptyp_dummy l_bvalt_dummy
+                        CHANGING lt_mls_docs.
+  APPEND LINES OF lt_mls_docs TO lt_mls.
+  SORT lt_mls STABLE BY categ ptyp vmat bvalt level curtp.
+
+* set values of categ lines by summing all level 2 lines
+  PERFORM mls_set_categ_lines CHANGING lt_mls.
+
+* build cumulated inventory / not distributed line
+  PERFORM mls_build_cum_inv CHANGING lt_mls.
+
+* set expander for categ lines
+  PERFORM mls_set_expander_level_1 CHANGING lt_mls.
+
+  SORT lt_mls STABLE BY categ ptyp vmat bvalt level curtp.
+
+* category other receipts/consumptions initial => delete category line
+  PERFORM mls_check_categ_vp CHANGING lt_mls.
+
+************************************************************************
+**********************EXPAND_ALL_DOCUMENT*******************************
+************************************************************************
+  IF pi_expand_all = 'X'.
+    DATA: lt_mls_docs_new TYPE t_mls.
+    FIELD-SYMBOLS: <mls>  TYPE f_mls.
+    DATA: l_ptyp_pc       TYPE f_mls-ptyp VALUE 'PC'.
+
+    REFRESH: lt_mls_docs_new, lt_mls_docs.
+    CLEAR:   lt_mls_docs_new, lt_mls_docs.
+    gt_mls[] = lt_mls[].
+
+
+*   read all remaining documents
+
+    PERFORM mls_read_docs USING c_remaining_docs c_do_not_use_key
+                                l_ptyp_dummy l_bvalt_dummy
+                          CHANGING lt_mls_docs.
+*   insert only documents which are not already in the tree
+    PERFORM mls_check_docs_exist CHANGING lt_mls_docs
+                                          lt_mls_docs_new.
+    APPEND LINES OF lt_mls_docs_new TO gt_mls.
+
+    SORT gt_mls STABLE BY categ ptyp vmat bvalt level curtp.
+    lt_mls[] = gt_mls[].
+    REFRESH gt_mls.
+
+
+****   read documents for every selected node
+***
+***    LOOP AT lt_mls ASSIGNING <mls> WHERE  bvalt IS NOT INITIAL. "hide = 'X' OR expander = 'X' AND
+***
+***      IF <mls>-categ NE y_categ_preisaenderungen.
+***        PERFORM mls_read_docs USING c_remaining_docs c_use_key
+***                                    <mls>-ptyp <mls>-bvalt
+***                              CHANGING lt_mls_docs.
+***      ELSE.
+***        PERFORM mls_read_docs USING c_remaining_docs c_use_key
+***                                    l_ptyp_pc <mls>-bvalt
+***                              CHANGING lt_mls_docs.
+***      ENDIF.
+****     insert only documents which are not already in the tree
+***      PERFORM mls_check_docs_exist CHANGING lt_mls_docs
+***                                            lt_mls_docs_new.
+***
+***      APPEND LINES OF lt_mls_docs_new TO gt_mls.
+***
+***      SORT gt_mls STABLE BY categ ptyp vmat bvalt level curtp.
+***
+***      REFRESH: lt_mls_docs_new, lt_mls_docs.
+***      CLEAR:   lt_mls_docs_new, lt_mls_docs.
+***
+***    ENDLOOP.
+***    lt_mls[] = gt_mls[].
+***    REFRESH gt_mls.
+
+
+
+  ENDIF.
+
+************************************************************************
+
+  DELETE  lt_mls WHERE curtp <> pi_curtp.
+  DATA: lw_bvalt TYPE f_bvalt_info.
+*  DATA: lw_zbvalt LIKE zsckm3_bvalt.
+
+*  IF yt_bvalt IS REQUESTED.
+*    REFRESH yt_bvalt.
+*    LOOP AT gt_bvalt_info INTO lw_bvalt.
+*      CLEAR lw_zbvalt.
+*      MOVE lw_bvalt TO lw_zbvalt.
+*      APPEND lw_zbvalt TO yt_bvalt.
+*      CLEAR lw_zbvalt.
+*    ENDLOOP.
+*  ENDIF.
+
+  READ TABLE t_ckmlcr WITH KEY curtp = pi_curtp.
+
+  LOOP AT lt_mls INTO lf_mls  .
+    CLEAR: yt_ckm3.
+
+    IF lf_mls-ntext IS INITIAL.
+      PERFORM mls_set_ntext USING lf_mls
+                            CHANGING lf_mls-ntext.
+    ENDIF.
+
+    MOVE-CORRESPONDING lf_mls TO yt_ckm3.
+*    write lf_mls-vmat to yt_ckm3-vmat.
+    yt_ckm3-ges2 = yt_ckm3-menge * t_ckmlcr-pvprs.
+    MOVE pi_bdatj TO yt_ckm3-pi_bdatj .
+    MOVE pi_poper TO yt_ckm3-pi_poper.
+
+    MOVE gf_ckmlhd-vbeln TO yt_ckm3-pi_vbeln.
+    MOVE gf_ckmlhd-posnr TO yt_ckm3-pi_posnr.
+    MOVE gf_ckmlhd-pspnr TO yt_ckm3-pi_pspnr.
+    MOVE gf_ckmlhd-kalnr TO yt_ckm3-kalnr.
+    MOVE gf_ckmlhd-matnr TO yt_ckm3-matnr.
+    MOVE gf_ckmlhd-bwkey TO yt_ckm3-werks.
+
+    MOVE lf_mls-vmat-werks TO yt_ckm3-vmat_werks.
+    MOVE lf_mls-vmat-matnr TO yt_ckm3-vmat_matnr.
+    MOVE lf_mls-vmat-bwtar TO yt_ckm3-vmat_bwtar.
+    MOVE lf_mls-vmat-vbeln TO yt_ckm3-vmat_vbeln.
+    MOVE lf_mls-vmat-posnr TO yt_ckm3-vmat_posnr.
+    MOVE lf_mls-vmat-pspnr TO yt_ckm3-vmat_pspnr.
+    MOVE lf_mls-vmat-lifnr TO yt_ckm3-vmat_lifnr .
+
+    CONCATENATE lf_mls-categ lf_mls-ptyp INTO  yt_ckm3-catyp.
+*     CLEAR: lw_bvalt.
+*    READ TABLE gt_bvalt_info INTO lw_bvalt WITH KEY bvalt = yt_ckm3-bvalt.
+*    CONCATENATE  yt_ckm3-ntext lw_bvalt-text INTO yt_ckm3-ntext.
+*    CLEAR: lw_bvalt.
+    APPEND yt_ckm3.
+    CLEAR: yt_ckm3.
+  ENDLOOP.
+
+  DELETE gt_ckm3 WHERE   pi_bdatj = pi_bdatj AND
+                         pi_poper = pi_poper AND
+                         kalnr = gf_ckmlhd-kalnr.
+
+  APPEND LINES OF yt_ckm3 TO gt_ckm3.
+
+  SORT gt_ckm3 BY  kalnr
+                   pi_bdatj
+                   pi_poper.
+
+  SORT yt_ckm3 BY categ level.
+  yt_ckmlhd[] = t_ckmlhd[].
+  yt_ckmlpr[] = t_ckmlpr[].
+  yt_ckmlpp[] = t_ckmlpp[].
+  yt_ckmlcr[] = t_ckmlcr[].
+
+*perFORM mls_set_ntext.
+
+ENDFUNCTION.
+
+*&---------------------------------------------------------------------*
+*&      Form  clear_ckm3_variable_all
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM clear_ckm3_variable_all USING pi_matkz LIKE sy-tabix.
+  DATA: lin TYPE i.
+  IF pi_matkz <> 0.
+    DESCRIBE TABLE gt_ckm3 LINES lin.
+    IF lin > pi_matkz.
+      REFRESH gt_ckm3.
+    ENDIF.
+  ENDIF.
+*  p_bwkey = pi_bwkey.
+*  p_matnr = pi_matnr.
+*  p_bdatj = pi_bdatj.
+*  p_poper = pi_poper.
+*
+*  p_curtp = pi_curtp.
+*  p_prtyp = pi_prtyp.
+*  p_bwtar = pi_bwtar.
+
+
+  CLEAR: gf_categ_info .
+  CLEAR: gt_categ_info  .
+  CLEAR: gf_ptyp_info .
+  CLEAR: gt_ptyp_info  .
+  CLEAR: gf_bvalt_info  .
+  CLEAR: gt_bvalt_info  .
+  CLEAR: gt_mls  .
+  CLEAR: lf_mls  .
+  CLEAR: kalnr .
+  CLEAR:  t_kalnr.
+  CLEAR:  lf_kalnr..
+  CLEAR:  t_ckmlhd  .
+  CLEAR:  t_ckmlpr .
+  CLEAR:  t_ckmlpp  .
+  CLEAR:  t_ckmlcr  .
+  CLEAR:  tabname  .
+  CLEAR:  lt_mls .
+  CLEAR:  lt_mlcd .
+  CLEAR:  lt_mlcd_not_alloc .
+  CLEAR:  lt_mls_mlcd .
+  CLEAR:  t_cki_ml_cty .
+
+
+
+*refresh: gf_categ_info .
+  REFRESH: gt_categ_info  .
+*refresh: gf_ptyp_info .
+  REFRESH: gt_ptyp_info  .
+*refresh: gf_bvalt_info  .
+  REFRESH: gt_bvalt_info  .
+  REFRESH: gt_mls  .
+*refresh: lf_mls  .
+*refresh: kalnr .
+  REFRESH:  t_kalnr.
+*refresh:  lf_kalnr..
+  REFRESH:  t_ckmlhd  .
+  REFRESH:  t_ckmlpr .
+  REFRESH:  t_ckmlpp  .
+  REFRESH:  t_ckmlcr  .
+  REFRESH:  tabname  .
+  REFRESH:  lt_mls .
+  REFRESH:  lt_mlcd .
+  REFRESH:  lt_mlcd_not_alloc .
+  REFRESH:  lt_mls_mlcd .
+  REFRESH:  t_cki_ml_cty .
+
+
+ENDFORM.                    "clear_ckm3_variable_all
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_CHECK_DOCS_EXIST
+*&---------------------------------------------------------------------*
+*       Check which documents are "new" i.e. which are not contained in
+*       the tree. These documents are returned as the "new ones".
+*----------------------------------------------------------------------*
+FORM mls_check_docs_exist
+  CHANGING lt_mls_docs TYPE t_mls
+           lt_mls_docs_new TYPE t_mls.
+
+  CLEAR lt_mls_docs_new.
+
+* for a better performance it is only checked if there are already
+* documents for the same BVALT. It is assumed that this is sufficient.
+  DATA: BEGIN OF l_key,
+          categ TYPE f_mls-categ,
+          ptyp  TYPE f_mls-ptyp,
+          vmat  TYPE f_mls-vmat,
+          bvalt TYPE f_mls-bvalt,
+          otype TYPE f_mls-otype,
+        END OF l_key,
+        lt_mls_sort TYPE t_mls,
+        l_key_old LIKE l_key,
+        l_append.
+
+  FIELD-SYMBOLS: <doc> TYPE f_mls.
+
+  DATA: lt_docs_ma_10 TYPE t_mls,
+        lt_docs_ma    TYPE t_mls.
+
+  REFRESH: lt_docs_ma_10, lt_docs_ma.
+
+  SORT lt_mls_docs STABLE BY categ ptyp vmat bvalt.
+  lt_mls_sort[] = gt_mls[].
+  SORT lt_mls_sort STABLE BY categ ptyp vmat bvalt otype .
+
+  LOOP AT lt_mls_docs ASSIGNING <doc>.
+    MOVE-CORRESPONDING <doc> TO l_key.
+    IF l_key <> l_key_old.
+      l_key_old = l_key.
+*     is there already a doc in the tree with this bvalt?
+      READ TABLE lt_mls_sort WITH KEY categ = <doc>-categ
+                                      ptyp  = <doc>-ptyp
+                                      vmat  = <doc>-vmat
+                                      bvalt = <doc>-bvalt
+                                      otype = <doc>-otype
+                                      BINARY SEARCH
+                                      TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0 .
+        l_append = 'X'.
+      ELSE.
+        CLEAR l_append.
+      ENDIF.
+
+    ENDIF.
+*   no ==> insert the doc
+    IF l_append = 'X'.
+      APPEND <doc> TO lt_mls_docs_new.
+*     Identify docs of manual changes for further processing
+      IF <doc>-vgart = y_vgart_manchang.
+        IF <doc>-curtp = '10'.
+          APPEND <doc> TO lt_docs_ma_10.
+        ELSE.
+          APPEND <doc> TO lt_docs_ma.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+  ENDLOOP.
+
+* Add zero lines for missing currencies of 'MA' docs
+  IF NOT lt_docs_ma_10[] IS INITIAL.
+    PERFORM mls_check_ma_docs USING    lt_docs_ma_10
+                                       lt_docs_ma
+                              CHANGING lt_mls_docs_new.
+  ENDIF.
+
+ENDFORM.                               " MLS_CHECK_DOCS_EXIST
+
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_check_ma_docs
+*&---------------------------------------------------------------------*
+* Add zero lines for missing currencies
+
+FORM mls_check_ma_docs USING     it_docs_ma_10 TYPE t_mls
+                                 it_docs_ma    TYPE t_mls
+                       CHANGING  ct_mls_docs   TYPE t_mls.
+
+  DATA: l_curtp2  LIKE ckmlcr-curtp,
+        l_waers2  LIKE ckmlcr-waers,
+        l_curtp3  LIKE ckmlcr-curtp,
+        l_waers3  LIKE ckmlcr-waers,
+        ls_ckmlcr LIKE ckmlcr,
+        ls_ma_10  TYPE f_mls,
+        ls_ma     TYPE f_mls.
+
+  CHECK NOT it_docs_ma_10[] IS INITIAL.
+
+  CLEAR: l_curtp2, l_waers2, l_curtp3, l_waers3.
+
+  LOOP AT gt_ckmlcr INTO ls_ckmlcr WHERE curtp <> '10'.
+    IF l_curtp2 IS INITIAL.
+      l_curtp2 = ls_ckmlcr-curtp.
+      l_waers2 = ls_ckmlcr-waers.
+    ELSE.
+      l_curtp3 = ls_ckmlcr-curtp.
+      l_waers3 = ls_ckmlcr-waers.
+    ENDIF.
+  ENDLOOP.
+
+  IF NOT l_curtp2 IS INITIAL.
+    SORT it_docs_ma_10 STABLE BY categ ptyp vmat bvalt belnr posnr
+                                 curtp.
+    SORT it_docs_ma    STABLE BY categ ptyp vmat bvalt belnr posnr
+                                 curtp.
+
+    LOOP AT it_docs_ma_10 INTO ls_ma_10.
+      READ TABLE it_docs_ma WITH KEY categ = ls_ma_10-categ
+                                     ptyp  = ls_ma_10-ptyp
+                                     vmat  = ls_ma_10-vmat
+                                     bvalt = ls_ma_10-bvalt
+                                     belnr = ls_ma_10-belnr
+                                     posnr = ls_ma_10-posnr
+                                     vgart = ls_ma_10-vgart
+                                     curtp = l_curtp2
+                                     BINARY SEARCH
+                                     TRANSPORTING NO FIELDS.
+      IF sy-subrc NE 0.
+        MOVE-CORRESPONDING ls_ma_10 TO ls_ma.
+        ls_ma-curtp = l_curtp2.
+        ls_ma-waers = l_waers2.
+        CLEAR: ls_ma-menge,
+               ls_ma-ges,
+               ls_ma-bewer,
+               ls_ma-abwe,
+               ls_ma-abwe_e,
+               ls_ma-abwe_m,
+               ls_ma-pabwe,
+               ls_ma-kabwe,
+               ls_ma-pabwe_e,
+               ls_ma-pabwe_m,
+               ls_ma-kabwe_e,
+               ls_ma-kabwe_m,
+               ls_ma-preis,
+               ls_ma-peinh.
+        INSERT ls_ma INTO TABLE ct_mls_docs.
+      ENDIF.
+
+      IF NOT l_curtp3 IS INITIAL.
+        READ TABLE it_docs_ma WITH KEY categ = ls_ma_10-categ
+                                       ptyp  = ls_ma_10-ptyp
+                                       vmat  = ls_ma_10-vmat
+                                       bvalt = ls_ma_10-bvalt
+                                       belnr = ls_ma_10-belnr
+                                       posnr = ls_ma_10-posnr
+                                       vgart = ls_ma_10-vgart
+                                       curtp = l_curtp3
+                                       BINARY SEARCH
+                                       TRANSPORTING NO FIELDS.
+        IF sy-subrc NE 0.
+          MOVE-CORRESPONDING ls_ma_10 TO ls_ma.
+          ls_ma-curtp = l_curtp3.
+          ls_ma-waers = l_waers3.
+          CLEAR: ls_ma-menge,
+                 ls_ma-ges,
+                 ls_ma-bewer,
+                 ls_ma-abwe,
+                 ls_ma-abwe_e,
+                 ls_ma-abwe_m,
+                 ls_ma-pabwe,
+                 ls_ma-kabwe,
+                 ls_ma-pabwe_e,
+                 ls_ma-pabwe_m,
+                 ls_ma-kabwe_e,
+                 ls_ma-kabwe_m,
+                 ls_ma-preis,
+                 ls_ma-peinh.
+          INSERT ls_ma INTO TABLE ct_mls_docs.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.
+
+ENDFORM.                    " mls_check_ma_docs
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_SET_EXPANDER_LEVEL_1
+*&---------------------------------------------------------------------*
+*       set expander for categ lines (level 1)
+*----------------------------------------------------------------------*
+FORM mls_set_expander_level_1
+  CHANGING et_mls TYPE t_mls.
+
+  FIELD-SYMBOLS: <fs_mls> TYPE f_mls.
+
+  LOOP AT et_mls ASSIGNING <fs_mls> WHERE otype = c_otype-categ.
+    READ TABLE et_mls WITH KEY categ = <fs_mls>-categ
+                               level = 2
+                           TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      <fs_mls>-expander = 'X'.
+    ENDIF.
+  ENDLOOP.
+ENDFORM.                               " MLS_SET_EXPANDER_LEVEL_1
+
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_CHECK_CATEG_VP
+*&---------------------------------------------------------------------*
+*       no level 2 lines for category "other receipts/consump.".
+*       ==> delete the category line
+*----------------------------------------------------------------------*
+FORM mls_check_categ_vp
+  CHANGING et_mls TYPE t_mls.
+
+  READ TABLE et_mls WITH KEY categ = y_categ_sonst_zugaenge
+                             level = 2
+                    TRANSPORTING NO FIELDS.
+  IF sy-subrc <> 0.
+    DELETE et_mls WHERE categ = y_categ_sonst_zugaenge.
+  ENDIF.
+ENDFORM.                               " MLS_CHECK_CATEG_VP
+
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_SET_KF
+*&---------------------------------------------------------------------*
+*       set key figures: EF_MLS = IF_MLS
+*----------------------------------------------------------------------*
+FORM mls_set_kf
+  USING    if_mls TYPE f_mls
+  CHANGING ef_mls TYPE f_mls.
+
+  STATICS: lf_i TYPE f_mls_kf.
+  MOVE-CORRESPONDING if_mls TO lf_i.
+  MOVE-CORRESPONDING lf_i TO ef_mls.
+ENDFORM.                               " MLS_SET_KF
+
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_SET_CATEG_LINES
+*&---------------------------------------------------------------------*
+*       set values of categ lines by summing all level 2 lines
+*       a price change line is inserted if not contained yet
+*----------------------------------------------------------------------*
+FORM mls_set_categ_lines
+  CHANGING et_mls TYPE t_mls.
+
+  DATA lf_runperiod TYPE ckml_run_period_data.
+  IF NOT gf_mlkey-run_id IS INITIAL.
+    CALL FUNCTION 'CKML_RUN_PERIOD_GET'
+      EXPORTING
+        i_run_id     = gf_mlkey-run_id
+      IMPORTING
+        es_runperiod = lf_runperiod
+      EXCEPTIONS
+        OTHERS       = 1.
+    IF sy-subrc <> 0.
+      CLEAR: lf_runperiod.
+    ENDIF.
+  ENDIF.
+
+  DATA lt_mls_categ TYPE t_mls.
+  PERFORM mls_build_sum_lines USING 2 et_mls
+                              CHANGING lt_mls_categ.
+  FIELD-SYMBOLS: <fs_mls> TYPE f_mls.
+  DATA: lf_mls TYPE f_mls.
+  LOOP AT et_mls ASSIGNING <fs_mls> WHERE otype = c_otype-categ AND
+                                          categ <> y_categ_endbestand.
+    IF NOT ( lf_runperiod-appl EQ 'CUM'              "note 853377
+    AND <fs_mls>-categ EQ y_categ_anfangsbestand ).  "note 853377
+      READ TABLE lt_mls_categ WITH KEY categ = <fs_mls>-categ
+                                     curtp = <fs_mls>-curtp
+                            INTO lf_mls.
+      IF sy-subrc = 0.
+        PERFORM mls_set_kf USING    lf_mls
+                           CHANGING <fs_mls>.
+        <fs_mls>-preis = lf_mls-preis.
+      ENDIF.
+    ENDIF.
+  ENDLOOP.
+ENDFORM.                               " MLS_SET_CATEG_LINES
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_READ_DOCS
+*&---------------------------------------------------------------------*
+*
+*----------------------------------------------------------------------*
+FORM mls_read_docs
+  USING    i_only_not_mlcd_docs
+           i_use_key
+           i_ptyp               TYPE f_mls-ptyp
+           i_bvalt              TYPE f_mls-bvalt
+  CHANGING et_mls               TYPE t_mls.
+
+  DATA: lt_docs TYPE ckmd_t_document_report.
+  DATA: lt_docs2 TYPE ckmd_t_document_report.
+
+  CLEAR: et_mls.
+
+
+  IF g_flg = 'X'.
+    g_flg = ' '.
+  ELSE.
+    g_flg = 'X'.
+  ENDIF.
+
+  CHECK g_flg = 'X'.
+
+  CALL FUNCTION 'CKM8N_DOCUMENT_REPORT'
+    EXPORTING
+*      i_untper             = gf_mlkey-untper
+*      i_run_id             = gf_mlkey-run_id
+      i_kalnr              = gf_mlkey-kalnr
+      i_bdatj              = gf_mlkey-bdatj
+      i_poper              = gf_mlkey-poper
+*      i_only_not_mlcd_docs = i_only_not_mlcd_docs
+*      i_use_key            = i_use_key
+*      i_ptyp               = i_ptyp
+*      i_bvalt              = i_bvalt
+*      i_refresh_buffer     = g_xflag_refresh
+      i_online             = ' '
+    TABLES
+      ot_docs              = lt_docs
+    EXCEPTIONS
+      no_document_found    = 1
+      no_data_found        = 2.
+
+  CALL FUNCTION 'CKM8N_DOCUMENT_REPORT'
+    EXPORTING
+*      i_untper             = gf_mlkey-untper
+*      i_run_id             = gf_mlkey-run_id
+      i_kalnr              = gf_mlkey-kalnr
+      i_bdatj              = gf_mlkey-bdatj
+      i_poper              = gf_mlkey-poper
+      i_only_not_mlcd_docs = 'X' "i_only_not_mlcd_docs
+*      i_use_key            = i_use_key
+*      i_ptyp               = i_ptyp
+*      i_bvalt              = i_bvalt
+*      i_refresh_buffer     = g_xflag_refresh
+      i_online             = ' '
+    TABLES
+      ot_docs              = lt_docs2
+    EXCEPTIONS
+      no_document_found    = 1
+      no_data_found        = 2.
+
+
+
+  APPEND LINES OF lt_docs2 TO lt_docs.
+
+  IF sy-subrc <> 0.
+  ENDIF.
+
+  DATA: lf_ckmlcr TYPE ckmlcr,
+        lf_mls TYPE f_mls,
+        lf_bvalt_info TYPE f_bvalt_info.
+  FIELD-SYMBOLS: <docs> TYPE ckmd_f_document_report.
+
+* select closing document of current period
+  LOOP AT lt_docs ASSIGNING <docs> WHERE categ IS INITIAL AND
+                                         vgart = 'CL'.
+    MOVE-CORRESPONDING <docs> TO lf_mls.
+    APPEND lf_mls TO gt_closing_doc.
+    DELETE lt_docs. "this document must not be displayed in the scheme
+  ENDLOOP.
+
+* convert documents to output lines.
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+    LOOP AT lt_docs ASSIGNING <docs> WHERE curtp = lf_ckmlcr-curtp.
+      CLEAR lf_mls.
+      MOVE-CORRESPONDING <docs> TO lf_mls.
+      lf_mls-otype = c_otype-belnr.
+*     set level
+      IF lf_mls-ptyp IS INITIAL.
+        IF lf_mls-categ = y_categ_sonst_zugaenge. " debit/credit
+          lf_mls-level = 5.
+        ELSE.
+          lf_mls-level = 2.
+        ENDIF.
+      ELSE.
+        lf_mls-level = 5.
+      ENDIF.
+*     get vmat for documents of multilevel consumptions
+      IF lf_mls-categ = y_categ_verbraeuche.
+        PERFORM mls_get_bvalt_info USING <docs>-bvalt
+                                   CHANGING lf_bvalt_info.
+        IF lf_bvalt_info-otyp = ckmv3_co_otyp-prz. "it is a process
+          lf_mls-vmat = lf_bvalt_info-vmat.
+        ENDIF.
+      ENDIF.
+      CONCATENATE <docs>-belnr <docs>-bvtxt <docs>-object
+                  INTO lf_mls-ntext
+                  SEPARATED BY space.
+      lf_mls-menge   = <docs>-lbkum.
+      lf_mls-bewer   = <docs>-salk3.
+      lf_mls-pabwe_e = <docs>-estprd.
+      lf_mls-pabwe_m = <docs>-mstprd.
+      lf_mls-kabwe_e = <docs>-estkdm.
+      lf_mls-kabwe_m = <docs>-mstkdm.
+      lf_mls-peinh   = lf_ckmlcr-peinh.
+
+      PERFORM mls_set_calc_kf CHANGING lf_mls.
+
+      PERFORM mls_calculate_price USING lf_mls-ges lf_mls-menge
+                                        lf_ckmlcr-peinh
+                                  CHANGING lf_mls-preis.
+      APPEND lf_mls TO et_mls.
+    ENDLOOP.
+  ENDLOOP.
+ENDFORM.                               " MLS_READ_DOCS
+
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_HIDE_RESTTOPF
+*&---------------------------------------------------------------------*
+*       hide "resttopf"-bvalt lines which are unique for the appropriate
+*       ptyp.
+*----------------------------------------------------------------------*
+FORM mls_hide_resttopf
+  CHANGING et_mls TYPE t_mls.
+
+  DATA: lf_ckmlcr TYPE ckmlcr,
+        lf_mls    TYPE f_mls,
+        lf_prev   TYPE f_mls,          "previous node
+        l_tabix   TYPE sy-tabix,       "of previous node
+        i         TYPE i,              "count of brothers
+        lf_bvalt_info TYPE f_bvalt_info.
+
+* do for all currencies
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+*
+    LOOP AT et_mls INTO lf_mls
+                   WHERE curtp = lf_ckmlcr-curtp AND level < 5.
+*     current node is parent of previous node
+      IF lf_mls-level < lf_prev-level.
+*       previous node was a bvalt line without brothers
+        IF lf_prev-otype = c_otype-bvalt AND i = 0.
+          PERFORM mls_get_bvalt_info USING    lf_prev-bvalt
+                                     CHANGING lf_bvalt_info.
+*         bvalt line is "resttopf" => do not show this line
+          IF lf_bvalt_info-resttopf = 'X'.
+            lf_prev-hide = 'X'.
+            MODIFY et_mls FROM lf_prev INDEX l_tabix
+                          TRANSPORTING hide.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+
+*     current node is a brother of the previous one
+      IF lf_mls-level = lf_prev-level.
+        ADD 1 TO i.
+      ELSE.
+        CLEAR i.
+      ENDIF.
+
+      lf_prev = lf_mls.
+      l_tabix = sy-tabix.
+    ENDLOOP.
+
+*   process last node (see above)
+*   previous node was a bvalt line without brothers
+    IF lf_prev-otype = c_otype-bvalt AND i = 0.
+      PERFORM mls_get_bvalt_info USING    lf_prev-bvalt
+                                 CHANGING lf_bvalt_info.
+*     bvalt line is "resttopf" => do not show this line
+      IF lf_bvalt_info-resttopf = 'X'.
+        lf_prev-hide = 'X'.
+        MODIFY et_mls FROM lf_prev INDEX l_tabix
+                      TRANSPORTING hide.
+      ENDIF.
+    ENDIF.
+
+    CLEAR: lf_prev, l_tabix, i.
+  ENDLOOP.
+ENDFORM.                               " MLS_HIDE_RESTTOPF
+
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_BUILD_SUM_LINES
+*&---------------------------------------------------------------------*
+*       Sum the lines (table IT_MLS) of level I_LEVEL.
+*       The calculated sum lines are returned in the table ET_SUM.
+*----------------------------------------------------------------------*
+FORM mls_build_sum_lines
+  USING    i_level TYPE f_mls-level
+           it_mls  TYPE t_mls
+  CHANGING et_sum  TYPE t_mls.
+
+  DATA: lf_ckmlcr TYPE ckmlcr,
+        lf_line TYPE f_mls,
+        lf_sum_line TYPE f_mls.
+
+* do for all currencies
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+    CLEAR lf_sum_line.
+*   read all lines of the given level
+    LOOP AT it_mls INTO lf_line
+                        WHERE curtp = lf_ckmlcr-curtp
+                              AND level = i_level.
+      IF lf_line-categ <> lf_sum_line-categ
+         OR ( i_level > 2 AND lf_line-ptyp <> lf_sum_line-ptyp )
+         OR ( i_level = 4 AND lf_line-vmat <> lf_sum_line-vmat ).
+*       insert "old" sum line if filled
+        IF NOT lf_sum_line IS INITIAL.
+          PERFORM mls_calculate_price
+                  USING lf_sum_line-ges lf_sum_line-menge
+                        lf_ckmlcr-peinh
+                  CHANGING lf_sum_line-preis.
+          APPEND lf_sum_line TO et_sum.
+        ENDIF.
+*       initialize sum line with data from current line
+        lf_sum_line = lf_line.
+        CLEAR lf_sum_line-bvalt.
+        lf_sum_line-level = i_level - 1.
+        CASE i_level.
+          WHEN 2.                      "sum lines are categ lines
+            CLEAR lf_sum_line-ptyp.
+            lf_sum_line-otype = c_otype-categ.
+          WHEN 3.                      "sum lines are ptyp lines
+            CLEAR lf_sum_line-vmat.
+            lf_sum_line-otype = c_otype-ptyp.
+          WHEN 4.                      "sum lines are vmat lines
+            lf_sum_line-otype = c_otype-vmat.
+        ENDCASE.
+      ELSE.
+*       add key figures of current line to sum line
+        PERFORM mls_add_kf USING lf_line lf_sum_line
+                           CHANGING lf_sum_line.
+      ENDIF.
+    ENDLOOP.
+*   insert last sum line
+    IF NOT lf_sum_line IS INITIAL.
+      PERFORM mls_calculate_price
+              USING lf_sum_line-ges lf_sum_line-menge lf_ckmlcr-peinh
+              CHANGING lf_sum_line-preis.
+      APPEND lf_sum_line TO et_sum.
+    ENDIF.
+  ENDLOOP.
+ENDFORM.                               " MLS_BUILD_SUM_LINES
+
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_convert_total
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->ET_MLS     text
+*----------------------------------------------------------------------*
+FORM mls_convert_total CHANGING et_mls TYPE t_mls.
+  LOOP AT t_kalnr INTO lf_kalnr.
+    READ TABLE t_ckmlpp WITH KEY kalnr = lf_kalnr-kalnr.
+    READ TABLE t_ckmlhd WITH KEY kalnr = lf_kalnr-kalnr.
+    LOOP AT t_ckmlcr WHERE kalnr = lf_kalnr-kalnr
+                        AND curtp =  gf_mlkey-curtp.
+*   beginning inventory
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_anfangsbestand.
+      lf_mls-otype = c_otype-categ.
+      lf_mls-level = 1.
+      lf_mls-menge = t_ckmlpp-abkumo + t_ckmlpp-umkumo.
+      lf_mls-pabwe_e = t_ckmlcr-abprd_o.
+      lf_mls-pabwe_m = t_ckmlcr-abprd_mo.
+      lf_mls-kabwe_e = t_ckmlcr-abkdm_o.
+      lf_mls-kabwe_m = t_ckmlcr-abkdm_mo.
+*    IF lf_runperiod-appl = 'CUM '.  "Find from where?
+*      lf_mls-bewer = t_ckmlcr-absalk3.
+*    ENDIF.
+      PERFORM mls_line_complete USING t_ckmlhd t_ckmlpp t_ckmlcr
+                                CHANGING lf_mls.
+      APPEND lf_mls TO et_mls.
+*   period opening
+*   Note 853377: Also necessary in case of cumulation
+      IF t_ckmlpp-abkumo <> 0.
+        CLEAR lf_mls.
+        lf_mls-categ = y_categ_anfangsbestand.
+        lf_mls-otype = c_otype-period_opening.
+        lf_mls-level = 2.
+        lf_mls-menge = t_ckmlpp-abkumo.
+        lf_mls-bewer = t_ckmlcr-absalk3.
+        lf_mls-meins = t_ckmlpp-meins.
+        lf_mls-curtp = t_ckmlcr-curtp.
+        lf_mls-waers = t_ckmlcr-waers.
+        lf_mls-peinh = t_ckmlcr-peinh.
+        PERFORM mls_set_calc_kf CHANGING lf_mls.
+        PERFORM mls_calculate_price
+           USING lf_mls-ges lf_mls-menge t_ckmlcr-peinh
+           CHANGING lf_mls-preis.
+        APPEND lf_mls TO et_mls.
+      ENDIF.
+*   price changes
+      IF t_ckmlhd-mlast = '2'.
+        CLEAR lf_mls.
+        lf_mls-categ = y_categ_preisaenderungen.
+        lf_mls-otype = c_otype-categ.
+        lf_mls-level = 1.
+        PERFORM mls_line_complete USING t_ckmlhd t_ckmlpp t_ckmlcr
+                                  CHANGING lf_mls.
+        APPEND lf_mls TO et_mls.
+      ENDIF.
+*   receipts
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_zugaenge.
+      lf_mls-otype = c_otype-categ.
+      lf_mls-level = 1.
+      lf_mls-menge = t_ckmlpp-zukumo.
+      lf_mls-pabwe_e = t_ckmlcr-zuprd_o.
+      lf_mls-pabwe_m = t_ckmlcr-zuprd_mo.
+      lf_mls-kabwe_e = t_ckmlcr-zukdm_o.
+      lf_mls-kabwe_m = t_ckmlcr-zukdm_mo.
+      PERFORM mls_line_complete USING t_ckmlhd t_ckmlpp t_ckmlcr
+                                CHANGING lf_mls.
+      APPEND lf_mls TO et_mls.
+*   Other inward/outward movements
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_sonst_zugaenge.
+      lf_mls-otype = c_otype-categ.
+      lf_mls-level = 1.
+      lf_mls-menge = t_ckmlpp-vpkumo.
+      lf_mls-pabwe_e = t_ckmlcr-vpprd_o.
+      lf_mls-kabwe_e = t_ckmlcr-vpkdm_o.
+      PERFORM mls_line_complete USING t_ckmlhd t_ckmlpp t_ckmlcr
+                                CHANGING lf_mls.
+      APPEND lf_mls TO et_mls.
+*   Consumption
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_verbraeuche.
+      lf_mls-otype = c_otype-categ.
+      lf_mls-level = 1.
+      lf_mls-menge = t_ckmlpp-vnkumo.
+      lf_mls-pabwe_e = t_ckmlcr-vnprd_ea.
+      lf_mls-pabwe_m = t_ckmlcr-vnprd_ma.
+      lf_mls-kabwe_e = t_ckmlcr-vnkdm_ea.
+      lf_mls-kabwe_m = t_ckmlcr-vnkdm_ma.
+      PERFORM mls_line_complete USING t_ckmlhd t_ckmlpp t_ckmlcr
+                                CHANGING lf_mls.
+      APPEND lf_mls TO et_mls.
+*   Ending inventory
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_endbestand.
+      lf_mls-otype = c_otype-categ.
+      lf_mls-level = 1.
+      lf_mls-menge = t_ckmlpp-lbkum.
+      lf_mls-bewer = t_ckmlcr-salk3.
+      lf_mls-pabwe_e = t_ckmlcr-ebprd_ea.
+      lf_mls-pabwe_m = t_ckmlcr-ebprd_ma.
+      lf_mls-kabwe_e = t_ckmlcr-ebkdm_ea.
+      lf_mls-kabwe_m = t_ckmlcr-ebkdm_ma.
+*   calculate prelim. valuation of ending inventory if material has been
+*   revaluated
+      IF t_ckmlhd-mlast  = '3'                        AND
+         t_ckmlpp-status = '70' AND "y_abschlussbuchung_erfolgt AND
+         t_ckmlcr-vprsv  = 'V'.
+        lf_mls-bewer = t_ckmlcr-salk3 - lf_mls-pabwe_e - lf_mls-pabwe_m
+                                       - lf_mls-kabwe_e - lf_mls-kabwe_m.
+      ENDIF.
+      PERFORM mls_line_complete USING t_ckmlhd t_ckmlpp t_ckmlcr
+                                CHANGING lf_mls.
+*   use Periodic unit price if it has been determined
+      IF t_ckmlpp-status >= '40'. "y_einstufig_abgerechnet.
+        lf_mls-preis = t_ckmlcr-pvprs.
+      ENDIF.
+      APPEND lf_mls TO et_mls.
+    ENDLOOP.
+  ENDLOOP.
+ENDFORM.                    "mls_convert_total
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_line_complete
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->IF_CKMLHD  text
+*      -->IF_CKMLPP  text
+*      -->IF_CKMLCR  text
+*      -->EF_MLS     text
+*----------------------------------------------------------------------*
+FORM mls_line_complete
+  USING if_ckmlhd TYPE ckmlhd
+        if_ckmlpp TYPE ckmlpp
+        if_ckmlcr TYPE ckmlcr
+  CHANGING ef_mls TYPE f_mls.
+
+  STATICS: l_float TYPE f.
+
+  ef_mls-meins  = if_ckmlpp-meins.
+  ef_mls-curtp  = if_ckmlcr-curtp.
+  ef_mls-waers  = if_ckmlcr-waers.
+  ef_mls-peinh  = if_ckmlcr-peinh.
+  PERFORM mls_set_calc_kf CHANGING ef_mls.
+  PERFORM mls_calculate_price
+     USING ef_mls-ges ef_mls-menge if_ckmlcr-peinh
+     CHANGING ef_mls-preis.
+ENDFORM.                               " MLS_LINE_COMPLETE
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_set_calc_kf
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->EF_MLS     text
+*----------------------------------------------------------------------*
+FORM mls_set_calc_kf
+  CHANGING ef_mls TYPE f_mls.
+
+  ef_mls-pabwe  = ef_mls-pabwe_e + ef_mls-pabwe_m.
+  ef_mls-kabwe  = ef_mls-kabwe_e + ef_mls-kabwe_m.
+  ef_mls-abwe   = ef_mls-pabwe + ef_mls-kabwe.
+  ef_mls-abwe_e = ef_mls-pabwe_e + ef_mls-kabwe_e.
+  ef_mls-abwe_m = ef_mls-pabwe_m + ef_mls-kabwe_m.
+  ef_mls-ges    = ef_mls-bewer + ef_mls-abwe.
+ENDFORM.                               " MLS_SET_CALC_KF
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_calculate_price
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->I_GES      text
+*      -->I_MENGE    text
+*      -->I_PEINH    text
+*      -->E_PREIS    text
+*----------------------------------------------------------------------*
+FORM mls_calculate_price
+  USING    i_ges   TYPE kkb_ml_pos-ges
+           i_menge TYPE kkb_ml_pos-menge
+           i_peinh TYPE ckmlcr-peinh
+  CHANGING e_preis TYPE kkb_ml_pos-preis.
+
+  STATICS: l_wert  TYPE ckmlcr-salk3,
+           l_menge TYPE ckmlpp-lbkum,
+           l_preis TYPE ckmlcr-pvprs,
+           l_peinh TYPE ckmlcr-peinh.
+
+  e_preis = 0.
+  CHECK i_menge <> 0.
+
+  l_menge = i_menge.
+  l_wert  = i_ges.
+  l_peinh = i_peinh.
+* calculate price by funcion call (rounding problem!)
+  CALL FUNCTION 'GLD_ERRECHNEN'
+    EXPORTING
+      lbkum          = l_menge
+      salk3          = l_wert
+      peinh          = l_peinh
+    IMPORTING
+      pvprs          = l_preis
+    EXCEPTIONS
+      overflow       = 1
+      price_negative = 2
+      price_zero     = 3
+      priceunit_zero = 4
+      OTHERS         = 5.
+  e_preis = l_preis.
+
+ENDFORM.                               " CALCULATE_PRICE
+*&---------------------------------------------------------------------*
+*&      Form  MLS_BUILD_CUM_INV
+*&---------------------------------------------------------------------*
+*       Build the "cumulated inventory line" and if necessary the
+*       "not distributed" line.
+*----------------------------------------------------------------------*
+FORM mls_build_cum_inv
+  CHANGING et_mls TYPE t_mls.
+
+  DATA: lf_ckmlcr TYPE ckmlcr,
+        lf_mls TYPE f_mls,
+        lf_sum1 TYPE f_mls,
+        lf_sum2 TYPE f_mls.
+  DATA: lf_mls_cum_inv TYPE f_mls,
+        lf_mls_not_distributed TYPE f_mls,
+        lt_mls_not_distributed TYPE f_mls OCCURS 0.
+
+* do for all currencies
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+    CLEAR: lf_sum1, lf_sum2.
+*   sum categ lines
+    LOOP AT et_mls INTO lf_mls WHERE otype = c_otype-categ AND
+                                     curtp = lf_ckmlcr-curtp.
+      CASE lf_mls-categ.
+        WHEN y_categ_anfangsbestand OR
+             y_categ_zugaenge       OR
+             y_categ_sonst_zugaenge OR
+             y_categ_preisaenderungen.
+          PERFORM mls_add_kf USING lf_mls lf_sum1
+                             CHANGING lf_sum1.
+        WHEN y_categ_verbraeuche OR
+             y_categ_endbestand.
+          PERFORM mls_add_kf USING lf_mls lf_sum2
+                             CHANGING lf_sum2.
+        WHEN OTHERS.
+      ENDCASE.
+    ENDLOOP.
+*   calculate values of cum. inv. and "not distributed"
+*   not distributed line may occur
+    IF gf_ckmlpp-status >= y_einstufig_abgerechnet.
+      PERFORM mls_subtract_kf USING lf_sum2 lf_sum1
+                              CHANGING lf_mls_not_distributed.
+      lf_mls_cum_inv = lf_sum2.
+    ELSE.
+      lf_mls_cum_inv = lf_sum1.
+    ENDIF.
+*   build cum. inv. line
+    lf_mls_cum_inv-categ = y_categ_kumuliert.
+    lf_mls_cum_inv-otype = c_otype-categ.
+    lf_mls_cum_inv-level = 1.
+    PERFORM mls_line_complete USING gf_ckmlhd gf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls_cum_inv.
+*   insert cum. inv. line
+    APPEND lf_mls_cum_inv TO et_mls.
+
+*   "not distributed" line
+    lf_mls_not_distributed-categ = y_categ_nicht_verteilt.
+    lf_mls_not_distributed-otype = c_otype-categ.
+    lf_mls_not_distributed-level = 1.
+    PERFORM mls_line_complete USING gf_ckmlhd gf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls_not_distributed.
+    APPEND lf_mls_not_distributed TO lt_mls_not_distributed.
+  ENDLOOP.
+
+* "not distributed" differences exist => insert
+  LOOP AT lt_mls_not_distributed INTO lf_mls_not_distributed
+       WHERE pabwe_e <> 0 OR pabwe_m <> 0 OR
+             kabwe_e <> 0 OR kabwe_m <> 0.
+  ENDLOOP.
+  IF sy-subrc = 0.
+    APPEND LINES OF lt_mls_not_distributed TO et_mls.
+  ENDIF.
+ENDFORM.                               " MLS_BUILD_CUM_INV
+
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_add_kf
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->IF_MLS1    text
+*      -->IF_MLS2    text
+*      -->EF_MLS     text
+*----------------------------------------------------------------------*
+FORM mls_add_kf
+  USING    if_mls1 TYPE f_mls
+           if_mls2 TYPE f_mls
+  CHANGING ef_mls  TYPE f_mls.
+
+  STATICS: lf_i2 TYPE f_mls_kf,
+           lf_e TYPE f_mls_kf.
+  MOVE-CORRESPONDING if_mls1 TO lf_e.
+  MOVE-CORRESPONDING if_mls2 TO lf_i2.
+  ADD-CORRESPONDING lf_i2 TO lf_e.
+  MOVE-CORRESPONDING lf_e TO ef_mls.
+ENDFORM.                               " MLS_ADD_KF
+
+*&---------------------------------------------------------------------*
+*&      Form  mls_subtract_kf
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->IF_MLS1    text
+*      -->IF_MLS2    text
+*      -->EF_MLS     text
+*----------------------------------------------------------------------*
+FORM mls_subtract_kf
+  USING    if_mls1 TYPE f_mls
+           if_mls2 TYPE f_mls
+  CHANGING ef_mls  TYPE f_mls.
+
+  STATICS: lf_i2 TYPE f_mls_kf,
+           lf_e TYPE f_mls_kf.
+  MOVE-CORRESPONDING if_mls1 TO lf_e.
+  MOVE-CORRESPONDING if_mls2 TO lf_i2.
+  SUBTRACT-CORRESPONDING lf_i2 FROM lf_e.
+  MOVE-CORRESPONDING lf_e TO ef_mls.
+ENDFORM.                               " MLS_SUBTRACT_KF
+
+*----------------------------------------------------------------------*
+FORM mls_read_mlcd
+*  USING    i_kalnr i_bdatj i_poper
+*  CHANGING et_mlcd           TYPE t_mlcd
+*           et_mlcd_not_alloc TYPE t_mlcd.
+  USING    i_untper i_run_id i_kalnr i_bdatj i_poper
+  CHANGING et_mlcd           TYPE t_mlcd
+           et_mlcd_not_alloc TYPE t_mlcd.
+
+
+  DATA: lf_kalnr TYPE ckmv0_matobj_str,
+        lt_kalnr TYPE ckmv0_matobj_tbl.
+
+  lf_kalnr-kalnr = i_kalnr.
+  APPEND lf_kalnr TO lt_kalnr.
+
+  CALL FUNCTION 'CKMCD_MLCD_READ'
+       EXPORTING
+            i_untper          = i_untper
+            i_run_id          = i_run_id
+            i_from_bdatj      = i_bdatj
+            i_from_poper      = i_poper
+*          I_TO_BDATJ       =
+*          I_TO_POPER       =
+*          I_NO_BUFFER      =
+            i_refresh_buffer  = 'X' "g_xflag_refresh
+            i_online          = 'X'
+       TABLES
+            it_kalnr          = lt_kalnr
+            ot_mlcd           = et_mlcd
+            ot_mlcd_not_alloc = et_mlcd_not_alloc
+       EXCEPTIONS
+            OTHERS            = 1.
+
+ENDFORM.                               " MLS_READ_MLCD
+
+
+*----------------------------------------------------------------------*
+*       Form  MLS_SET_BUFFER_BVALT_INFO
+*----------------------------------------------------------------------*
+*       Get bvalt infos (texts etc.) for all bvalt lines in IT_MLCD.
+*       These infos are written to buffer.
+*----------------------------------------------------------------------*
+FORM mls_set_buffer_bvalt_info
+  USING it_mlcd TYPE t_mlcd.
+
+  DATA: lf_mlcd         TYPE mlcd,
+        l_curtp         TYPE mlcd-curtp,
+        lf_alproc_texts TYPE ckml_s_alproc_texts,
+        lt_alproc_texts TYPE ckml_t_alproc_texts.
+
+* get bvalt lines and fill interface table
+* (use only one curtp for this currency-independant info)
+  READ TABLE it_mlcd INTO lf_mlcd INDEX 1.
+  l_curtp = lf_mlcd-curtp.
+  LOOP AT it_mlcd INTO lf_mlcd WHERE NOT bvalt IS INITIAL
+                                     AND curtp = l_curtp.
+    lf_alproc_texts-kalnr = lf_mlcd-bvalt.
+    APPEND lf_alproc_texts TO lt_alproc_texts.
+  ENDLOOP.
+
+  CALL FUNCTION 'CKML_MGV_PROCALTN_TEXT_READ'
+       EXPORTING
+*           I_KALNR            =
+            i_language         = sy-langu
+*           I_EDIT_LENGTH      =
+       CHANGING
+            ct_alproc_texts    = lt_alproc_texts
+       EXCEPTIONS
+            OTHERS             = 1.
+  .
+  IF sy-subrc <> 0.
+* MESSAGE ID SY-MSGID TYPE SY-MSGTY NUMBER SY-MSGNO
+*         WITH SY-MSGV1 SY-MSGV2 SY-MSGV3 SY-MSGV4.
+  ENDIF.
+
+* write these infos to buffer
+  CLEAR gt_bvalt_info.
+  DATA: lf_bvalt_info TYPE f_bvalt_info.
+  LOOP AT lt_alproc_texts INTO lf_alproc_texts.
+    CLEAR lf_bvalt_info.
+    MOVE-CORRESPONDING lf_alproc_texts TO lf_bvalt_info.
+    IF lf_alproc_texts-bom_exists = 'X'.
+      MOVE-CORRESPONDING
+           lf_alproc_texts-header_data TO lf_bvalt_info-vmat.
+    ENDIF.
+    lf_bvalt_info-otyp = lf_alproc_texts-header_data-otyp.
+    lf_bvalt_info-bvalt = lf_alproc_texts-kalnr.
+    lf_bvalt_info-text = lf_alproc_texts-valid_name.
+    APPEND lf_bvalt_info TO gt_bvalt_info.
+  ENDLOOP.
+ENDFORM.                               " MLS_SET_BUFFER_BVALT_INFO
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_CONVERT_MLCD
+*&---------------------------------------------------------------------*
+*       Convert MLCD-lines to output lines.
+*----------------------------------------------------------------------*
+FORM mls_convert_mlcd
+  USING    it_mlcd           TYPE t_mlcd
+           it_mlcd_not_alloc TYPE t_mlcd
+  CHANGING et_mls_mlcd       TYPE t_mls.
+
+  DATA: lf_mlcd       TYPE mlcd,
+        lf_mls        TYPE f_mls,
+        lf_ckmlcr     TYPE ckmlcr,
+        lf_bvalt_info TYPE f_bvalt_info.
+
+* do for all currencies
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+    LOOP AT it_mlcd INTO lf_mlcd WHERE curtp = lf_ckmlcr-curtp.
+      CLEAR lf_mls.
+      MOVE-CORRESPONDING lf_mlcd TO lf_mls.
+*     analyse MLCD line: it is...
+*     ...bvalt line
+      IF NOT lf_mlcd-bvalt IS INITIAL.
+        lf_mls-otype    = c_otype-bvalt.
+        lf_mls-expander = 'X'.
+        lf_mls-level    = 3.
+*       check if bvalt is multilevel-consumption (process)
+        IF lf_mls-categ = y_categ_verbraeuche.
+          PERFORM mls_get_bvalt_info USING    lf_mlcd-bvalt
+                                     CHANGING lf_bvalt_info.
+          IF lf_bvalt_info-otyp = ckmv3_co_otyp-prz. "it is a process
+            lf_mls-vmat  = lf_bvalt_info-vmat.
+            lf_mls-level = 4.
+          ENDIF.
+        ENDIF.
+*     ...ptyp line
+      ELSEIF NOT lf_mlcd-ptyp IS INITIAL.
+        lf_mls-otype    = c_otype-ptyp.
+        lf_mls-expander = 'X'.
+        lf_mls-level    = 2.
+        IF lf_mlcd-ptyp = 'DC'.        "debit/credit 4.6C
+          lf_mls-otype = c_otype-mlcd.
+        ENDIF.
+*     ...special MLCD line for aggregation of documents
+      ELSEIF NOT lf_mlcd-categ IS INITIAL.
+        lf_mls-otype = c_otype-mlcd.
+        lf_mls-hide  = 'X'.
+        IF lf_mls-categ = y_categ_sonst_zugaenge. " debit/credit
+          lf_mls-expander = 'X'.
+          lf_mls-hide = ' '.
+        ENDIF.
+        lf_mls-level = 2.
+      ELSE.
+        CONTINUE.
+      ENDIF.
+      lf_mls-menge   = lf_mlcd-lbkum.
+      lf_mls-bewer   = lf_mlcd-salk3.
+      lf_mls-pabwe_e = lf_mlcd-estprd.
+      lf_mls-pabwe_m = lf_mlcd-mstprd.
+      lf_mls-kabwe_e = lf_mlcd-estkdm.
+      lf_mls-kabwe_m = lf_mlcd-mstkdm.
+      lf_mls-peinh   = lf_ckmlcr-peinh.
+      PERFORM mls_set_calc_kf CHANGING lf_mls.
+      PERFORM mls_calculate_price
+              USING lf_mls-ges lf_mls-menge lf_ckmlcr-peinh
+              CHANGING lf_mls-preis.
+      APPEND lf_mls TO et_mls_mlcd.
+    ENDLOOP.
+  ENDLOOP.
+
+*
+* convert not allocated line
+*
+* do for all currencies
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+    LOOP AT it_mlcd_not_alloc INTO lf_mlcd
+                              WHERE curtp = lf_ckmlcr-curtp.
+      CLEAR lf_mls.
+      MOVE-CORRESPONDING lf_mlcd TO lf_mls.
+      lf_mls-otype   = c_otype-not_allocated.
+      lf_mls-level   = 2.
+      lf_mls-menge   = lf_mlcd-lbkum.
+      lf_mls-bewer   = lf_mlcd-salk3.
+      lf_mls-pabwe_e = lf_mlcd-estprd.
+      lf_mls-pabwe_m = lf_mlcd-mstprd.
+      lf_mls-kabwe_e = lf_mlcd-estkdm.
+      lf_mls-kabwe_m = lf_mlcd-mstkdm.
+      lf_mls-peinh   = lf_ckmlcr-peinh.
+      PERFORM mls_set_calc_kf CHANGING lf_mls.
+      PERFORM mls_calculate_price
+              USING lf_mls-ges lf_mls-menge lf_ckmlcr-peinh
+              CHANGING lf_mls-preis.
+      APPEND lf_mls TO et_mls_mlcd.
+    ENDLOOP.
+  ENDLOOP.
+
+  SORT et_mls_mlcd BY categ ptyp vmat bvalt curtp.
+
+ENDFORM.                               " MLS_CONVERT_MLCD
+*----------------------------------------------------------------------*
+*       Form  MLS_GET_BVALT_INFO
+*----------------------------------------------------------------------*
+*       Get info for a given procurement alternative.
+*----------------------------------------------------------------------*
+FORM mls_get_bvalt_info
+  USING    i_bvalt       TYPE f_mls-bvalt
+  CHANGING ef_bvalt_info TYPE f_bvalt_info.
+
+* procurement alternative not equal to the current one
+  IF i_bvalt <> gf_bvalt_info-bvalt.
+    READ TABLE gt_bvalt_info INTO gf_bvalt_info
+         WITH KEY bvalt = i_bvalt.
+    IF sy-subrc <> 0.
+    ENDIF.
+  ENDIF.
+  ef_bvalt_info = gf_bvalt_info.
+ENDFORM.                               " MLS_GET_BVALT_INFO
+
+*&---------------------------------------------------------------------*
+*&      Form  clear_all_ckm3_cv_variable
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM clear_all_ckm3_cv_variable.
+*  p_bwkey = pi_bwkey.
+*   p_matnr = pi_matnr.
+*   p_bdatj = pi_bdatj.
+*   p_poper = pi_poper.
+*
+*   p_curtp = pi_curtp.
+*   p_prtyp = pi_prtyp.
+*   p_bwtar = pi_bwtar.
+
+  CLEAR: gf_categ_info .
+  CLEAR: gt_categ_info  .
+  CLEAR: gf_ptyp_info .
+  CLEAR: gt_ptyp_info  .
+  CLEAR: gf_bvalt_info  .
+  CLEAR: gt_bvalt_info  .
+  CLEAR: gt_mls  .
+  CLEAR: lf_mls  .
+  CLEAR: kalnr .
+  CLEAR:  t_kalnr.
+  CLEAR:  lf_kalnr..
+  CLEAR:  t_ckmlhd  .
+  CLEAR:  t_ckmlpr .
+  CLEAR:  t_ckmlpp  .
+  CLEAR:  t_ckmlcr  .
+  CLEAR:  tabname  .
+  CLEAR:  lt_mls .
+  CLEAR:  lt_mlcd .
+  CLEAR:  lt_mlcd_not_alloc .
+  CLEAR:  lt_mls_mlcd .
+  CLEAR:  t_cki_ml_cty .
+
+
+*refresh: gf_categ_info .
+  REFRESH: gt_categ_info  .
+*refresh: gf_ptyp_info .
+  REFRESH: gt_ptyp_info  .
+*refresh: gf_bvalt_info  .
+  REFRESH: gt_bvalt_info  .
+  REFRESH: gt_mls  .
+*refresh: lf_mls  .
+*refresh: kalnr .
+  REFRESH:  t_kalnr.
+*refresh:  lf_kalnr..
+  REFRESH:  t_ckmlhd  .
+  REFRESH:  t_ckmlpr .
+  REFRESH:  t_ckmlpp  .
+  REFRESH:  t_ckmlcr  .
+  REFRESH:  tabname  .
+  REFRESH:  lt_mls .
+  REFRESH:  lt_mlcd .
+  REFRESH:  lt_mlcd_not_alloc .
+  REFRESH:  lt_mls_mlcd .
+  REFRESH:  t_cki_ml_cty .
+
+ENDFORM.                    "clear_all_ckm3_cv_variable
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_CHECK_DOCS_EXIST
+*&---------------------------------------------------------------------*
+*       Check which documents are "new" i.e. which are not contained in
+*       the tree. These documents are returned as the "new ones".
+*----------------------------------------------------------------------*
+FORM ccs_check_docs_exist
+  CHANGING lt_ccs_docs TYPE t_ccs
+           lt_ccs_docs_new TYPE t_ccs.
+
+  CLEAR: lt_ccs_docs_new.
+
+* for a better performance it is only checked if there are already
+* documents for the same BVALT. It is assumed that this is sufficient.
+  DATA: BEGIN OF l_key,
+          categ TYPE f_ccs-categ,
+          ptyp  TYPE f_ccs-ptyp,
+          vmat  TYPE f_ccs-vmat,
+          bvalt TYPE f_ccs-bvalt,
+          otype TYPE f_ccs-otype,
+        END OF l_key,
+        l_key_old LIKE l_key,
+        l_append.
+  FIELD-SYMBOLS: <doc> TYPE f_ccs.
+
+  SORT lt_ccs_docs STABLE BY categ ptyp vmat bvalt.
+
+  LOOP AT lt_ccs_docs ASSIGNING <doc>.
+    MOVE-CORRESPONDING <doc> TO l_key.
+    IF l_key <> l_key_old.
+      l_key_old = l_key.
+*     is there already a doc in the tree with this bvalt?
+      READ TABLE gt_ccs WITH KEY categ = <doc>-categ
+                                 ptyp  = <doc>-ptyp
+                                 vmat  = <doc>-vmat
+                                 bvalt = <doc>-bvalt
+                                 otype = <doc>-otype
+                        BINARY SEARCH
+                        TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        l_append = 'X'.
+      ELSE.
+        CLEAR l_append.
+      ENDIF.
+    ENDIF.
+*   no ==> insert the doc
+    IF l_append = 'X'.
+      APPEND <doc> TO lt_ccs_docs_new.
+    ENDIF.
+  ENDLOOP.
+ENDFORM.                               " CCS_CHECK_DOCS_EXIST
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_READ_DOCS
+*&---------------------------------------------------------------------*
+*
+*----------------------------------------------------------------------*
+FORM ccs_read_docs
+  USING    i_only_not_mlcd_docs
+           i_use_key
+           i_ptyp               TYPE f_mls-ptyp
+           i_bvalt              TYPE f_mls-bvalt
+  CHANGING et_ccs               TYPE t_ccs.
+
+  DATA: lt_docs TYPE ckmd_t_report_ccs,
+        lr_keart TYPE tr_keart,
+        lr_mlcct TYPE tr_mlcct,
+        lr_kkzst TYPE tr_kkzst,
+        lr_curtp LIKE RANGE OF gf_ccskey-curtp,
+        lf_keart LIKE LINE OF lr_keart,
+        lf_mlcct LIKE LINE OF lr_mlcct,
+        lf_kkzst LIKE LINE OF lr_kkzst,
+        lf_curtp LIKE LINE OF lr_curtp.
+
+  CLEAR: et_ccs.
+
+  PERFORM ccs_set_keph_ranges
+          CHANGING lr_keart lr_mlcct lr_kkzst.
+*
+  lf_curtp-sign   = ccs00_sign-inclusive.
+  lf_curtp-option = ccs00_option-equal.
+  lf_curtp-low    = gf_ccskey-curtp.
+  APPEND lf_curtp TO lr_curtp.
+
+  CALL FUNCTION 'CKM8N_DOCUMENT_REPORT_CCS'
+    EXPORTING
+      i_run_id             = gf_ccskey-run_id
+      i_untper             = gf_ccskey-untper
+      i_kalnr              = gf_ccskey-kalnr
+      i_bdatj              = gf_ccskey-bdatj
+      i_poper              = gf_ccskey-poper
+      i_only_not_mlcd_docs = i_only_not_mlcd_docs
+      ir_keart             = lr_keart
+      ir_mlcct             = lr_mlcct
+      ir_kkzst             = lr_kkzst
+      ir_curtp             = lr_curtp
+      i_use_key            = i_use_key
+      i_ptyp               = i_ptyp
+      i_bvalt              = i_bvalt
+      i_refresh_buffer     = g_xflag_refresh
+      i_online             = 'X'
+    TABLES
+      et_docs              = lt_docs
+    EXCEPTIONS
+      no_document_found    = 1
+      no_data_found        = 2.
+
+  IF sy-subrc <> 0.
+  ENDIF.
+
+  DATA: lf_ccs        TYPE f_ccs,
+        lf_ccs_keph   TYPE f_ccs,
+        lf_bvalt_info TYPE f_bvalt_info.
+  FIELD-SYMBOLS: <docs> TYPE ckmd_f_report_ccs,
+                 <keph> TYPE ckmd_f_report_keph.
+
+* select closing document of current period
+  CLEAR gt_closing_doc.
+  LOOP AT lt_docs ASSIGNING <docs> WHERE categ IS INITIAL AND
+                                         vgart = 'CL'.
+    DATA: lf_mls TYPE f_mls.
+    MOVE-CORRESPONDING <docs> TO lf_mls.
+    APPEND lf_mls TO gt_closing_doc.
+    DELETE lt_docs. "this document must not be displayed in the scheme
+  ENDLOOP.
+
+* convert documents to output lines.
+  LOOP AT lt_docs ASSIGNING <docs>.
+    CLEAR lf_ccs.
+    MOVE-CORRESPONDING <docs> TO lf_ccs.
+    lf_ccs-otype = c_otype-belnr.
+*   set level
+    IF lf_ccs-ptyp IS INITIAL.
+      IF lf_ccs-categ = y_categ_sonst_zugaenge. " debit/credit
+        lf_ccs-level = 5.
+      ELSE.
+        lf_ccs-level = 2.
+      ENDIF.
+    ELSE.
+      lf_ccs-level = 5.
+    ENDIF.
+*   get vmat for documents of multilevel consumptions
+    IF lf_ccs-categ = y_categ_verbraeuche.
+      PERFORM mls_get_bvalt_info USING <docs>-bvalt
+                                 CHANGING lf_bvalt_info.
+      IF lf_bvalt_info-otyp = ckmv3_co_otyp-prz. "it is a process
+        lf_ccs-vmat = lf_bvalt_info-vmat.
+      ENDIF.
+    ENDIF.
+    CONCATENATE <docs>-belnr <docs>-bvtxt <docs>-object
+                INTO lf_ccs-ntext
+                SEPARATED BY space.
+    lf_ccs-menge   = <docs>-lbkum.
+
+    LOOP AT <docs>-keph ASSIGNING <keph>.
+      CLEAR lf_ccs_keph.
+*     convert to values of cost components
+      PERFORM ccs_convert_values TABLES gt_ccs_tckh3
+                                 USING <keph> gf_ccskey-varfix
+                                 CHANGING lf_ccs_keph.
+*     the values for KKZST = S have to be calculated:
+*     values(KKZST=S) = values(KKZST=' ') - values (KKZST='X')
+*     ==> change sign for values(KKZST='X')
+      IF gf_ccskey-kkzst = 'S' AND <keph>-kkzst = 'X'.
+        PERFORM ccs_negative_kf CHANGING lf_ccs_keph.
+      ENDIF.
+      PERFORM ccs_add_kf USING lf_ccs_keph lf_ccs
+                         CHANGING lf_ccs.
+    ENDLOOP.
+    COLLECT lf_ccs INTO et_ccs.
+  ENDLOOP.
+ENDFORM.                               " CCS_READ_DOCS
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_SET_KEPH_RANGES
+*&---------------------------------------------------------------------*
+*       Transform combobox-selections to ranges, which will be used to
+*       read KEPH-data.
+*----------------------------------------------------------------------*
+FORM ccs_set_keph_ranges
+  CHANGING er_keart TYPE tr_keart
+           er_mlcct TYPE tr_mlcct
+           er_kkzst TYPE tr_kkzst.
+
+  DATA: lf_keart TYPE LINE OF tr_keart,
+        lf_mlcct TYPE LINE OF tr_mlcct,
+        lf_kkzst TYPE LINE OF tr_kkzst.
+
+  CLEAR: er_keart, er_mlcct, er_kkzst.
+*
+  lf_keart-sign   = ccs00_sign-inclusive.
+  lf_keart-option = ccs00_option-equal.
+  lf_keart-low    = gf_ccskey-keart.
+  APPEND lf_keart TO er_keart.
+
+*
+  lf_kkzst-sign   = ccs00_sign-inclusive.
+  lf_kkzst-option = ccs00_option-equal.
+
+  CASE gf_ccskey-kkzst.
+    WHEN ' ' OR 'X'.
+      lf_kkzst-low = gf_ccskey-kkzst.
+      APPEND lf_kkzst TO er_kkzst.
+    WHEN 'S'.
+      lf_kkzst-low = ' '.
+      APPEND lf_kkzst TO er_kkzst.
+      lf_kkzst-low = 'X'.
+      APPEND lf_kkzst TO er_kkzst.
+    WHEN OTHERS.
+  ENDCASE.
+
+*
+  lf_mlcct-sign   = ccs00_sign-inclusive.
+  lf_mlcct-option = ccs00_option-equal.
+
+  CASE gf_ccskey-kf.
+    WHEN ' ' OR 'V' OR 'E' OR 'F' OR 'M' OR 'N'.
+      lf_mlcct-low = gf_ccskey-kf.
+      APPEND lf_mlcct TO er_mlcct.
+    WHEN 'D'.
+      lf_mlcct-low = 'F'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'N'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'E'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'M'. APPEND lf_mlcct TO er_mlcct.
+    WHEN 'P'.
+      lf_mlcct-low = 'E'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'M'. APPEND lf_mlcct TO er_mlcct.
+    WHEN 'K'.
+      lf_mlcct-low = 'F'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'N'. APPEND lf_mlcct TO er_mlcct.
+    WHEN 'G'.
+      lf_mlcct-low = 'E'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'F'. APPEND lf_mlcct TO er_mlcct.
+    WHEN 'O'.
+      lf_mlcct-low = 'M'. APPEND lf_mlcct TO er_mlcct.
+      lf_mlcct-low = 'N'. APPEND lf_mlcct TO er_mlcct.
+    WHEN OTHERS.
+  ENDCASE.
+ENDFORM.                               " CCS_SET_KEPH_RANGES
+
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_SUBTRACT_KF
+*&---------------------------------------------------------------------*
+*       subtract key figures: EF_CCS = IF_CCS1 - IF_CCS2
+*----------------------------------------------------------------------*
+FORM ccs_subtract_kf
+  USING if_ccs1 TYPE f_ccs
+        if_ccs2 TYPE f_ccs
+  CHANGING ef_ccs TYPE f_ccs.
+
+  STATICS: lf_i2 TYPE f_ccs_kf,
+           lf_e TYPE f_ccs_kf.
+  MOVE-CORRESPONDING if_ccs1 TO lf_e.
+  MOVE-CORRESPONDING if_ccs2 TO lf_i2.
+  SUBTRACT-CORRESPONDING lf_i2 FROM lf_e.
+  MOVE-CORRESPONDING lf_e TO ef_ccs.
+ENDFORM.                               " CCS_SUBTRACT_KF
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_READ_TOTALS
+*&---------------------------------------------------------------------*
+*       read total records
+*----------------------------------------------------------------------*
+FORM mls_read_totals
+  USING i_untper i_kalnr i_bdatj i_poper.
+
+  DATA: lt_kalnr  TYPE ckmv0_matobj_str OCCURS 0,
+        ls_kalnr  TYPE ckmv0_matobj_str,
+        lt_ckmlpp TYPE t_ckmlpp.
+
+  CLEAR: gf_ckmlpp, gt_ckmlcr.
+
+  ls_kalnr-kalnr = i_kalnr.
+  APPEND ls_kalnr TO lt_kalnr.
+
+  CALL FUNCTION 'CKMS_PERIOD_READ_WITH_ITAB'
+       EXPORTING
+              i_refresh_buffer    = g_xflag_refresh
+              i_use_buffer        = space
+              i_untper            = i_untper
+              i_bdatj_1           = i_bdatj
+              i_poper_1           = i_poper
+              i_call_by_reporting = 'X'
+              i_build_smbew       = space
+*         I_READ_ONLY_BUFFER        = ' '
+*         I_NO_CHK_PERIODS_COMPLETE = ' '
+         TABLES
+              t_kalnr             = lt_kalnr
+              t_ckmlpp            = lt_ckmlpp
+              t_ckmlcr            = gt_ckmlcr
+         EXCEPTIONS
+              OTHERS              = 1.
+
+  READ TABLE lt_ckmlpp INDEX 1 INTO gf_ckmlpp.
+  SORT gt_ckmlcr BY curtp.
+
+ENDFORM.                               " MLS_READ_TOTALS
+
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_BUILD_CUM_INV
+*&---------------------------------------------------------------------*
+*       Build the "cumulated inventory line" and if necessary the
+*       "not distributed" line.
+*----------------------------------------------------------------------*
+FORM ccs_build_cum_inv
+  CHANGING et_ccs TYPE t_ccs.
+
+  DATA: lf_ccs    TYPE f_ccs,
+        lf_sum1   TYPE f_ccs,
+        lf_sum2   TYPE f_ccs.
+
+* read totals
+  PERFORM mls_read_ckmlhd USING gf_ccskey-kalnr.
+  PERFORM mls_read_totals USING gf_ccskey-untper gf_ccskey-kalnr
+                                gf_ccskey-bdatj gf_ccskey-poper.
+
+  CLEAR: lf_sum1, lf_sum2.
+* sum categ lines
+  LOOP AT et_ccs INTO lf_ccs WHERE otype = c_otype-categ.
+    CASE lf_ccs-categ.
+      WHEN y_categ_anfangsbestand OR
+           y_categ_zugaenge       OR
+           y_categ_sonst_zugaenge OR
+           y_categ_preisaenderungen.
+        PERFORM ccs_add_kf USING lf_ccs lf_sum1
+                           CHANGING lf_sum1.
+      WHEN y_categ_verbraeuche    OR
+           y_categ_endbestand.
+        PERFORM ccs_add_kf USING lf_ccs lf_sum2
+                           CHANGING lf_sum2.
+      WHEN OTHERS.
+    ENDCASE.
+  ENDLOOP.
+
+* calculate values of cum. inv. and "not distributed"
+  DATA: lf_ccs_cum_inv         TYPE f_ccs,
+        lf_ccs_not_distributed TYPE f_ccs.
+
+* not distributed line may occur
+  IF gf_ckmlpp-status >= y_einstufig_abgerechnet.
+    PERFORM ccs_subtract_kf USING lf_sum2 lf_sum1
+                            CHANGING lf_ccs_not_distributed.
+    lf_ccs_cum_inv = lf_sum2.
+  ELSE.
+    lf_ccs_cum_inv = lf_sum1.
+  ENDIF.
+* get MEINS, CURTP, WAERS by reading the first line
+  DATA lf_first_line TYPE f_ccs.
+  READ TABLE et_ccs INDEX 1 INTO lf_first_line.
+* build cum. inv. line
+  lf_ccs_cum_inv-categ = y_categ_kumuliert.
+  lf_ccs_cum_inv-otype = c_otype-categ.
+  lf_ccs_cum_inv-level = 1.
+  lf_ccs_cum_inv-meins = lf_first_line-meins.
+  lf_ccs_cum_inv-curtp = lf_first_line-curtp.
+  lf_ccs_cum_inv-waers = lf_first_line-waers.
+* insert cum. inv. line
+  APPEND lf_ccs_cum_inv TO et_ccs.
+
+* existence of "not distributed" line depends on the values of the
+* ML-scheme, so get these data.
+  DATA: lt_mls TYPE t_mls,
+        lt_mlcd TYPE t_mlcd.
+  PERFORM mls_convert_totals USING lt_mlcd
+                             CHANGING lt_mls.
+* build cumulated inventory / not distributed line
+  PERFORM mls_build_cum_inv CHANGING lt_mls.
+
+* insert "not distributed" line
+  READ TABLE lt_mls WITH KEY categ = y_categ_nicht_verteilt
+       TRANSPORTING NO FIELDS.
+  IF sy-subrc = 0.
+    lf_ccs_not_distributed-categ = y_categ_nicht_verteilt.
+    lf_ccs_not_distributed-otype = c_otype-categ.
+    lf_ccs_not_distributed-level = 1.
+    lf_ccs_not_distributed-meins = lf_first_line-meins.
+    lf_ccs_not_distributed-curtp = lf_first_line-curtp.
+    lf_ccs_not_distributed-waers = lf_first_line-waers.
+    APPEND lf_ccs_not_distributed TO et_ccs.
+  ENDIF.
+ENDFORM.                               " CCS_BUILD_CUM_INV
+
+*&---------------------------------------------------------------------*
+*&      Form  MLS_READ_CKMLHD
+*&---------------------------------------------------------------------*
+*       read header CKMLHD
+*----------------------------------------------------------------------*
+FORM mls_read_ckmlhd USING i_kalnr.
+
+  DATA: lt_ckmlhd TYPE ckmlhd OCCURS 0,
+        lf_kalnr  TYPE ckmv0_matobj_str,
+        lt_kalnr  TYPE ckmv0_matobj_str OCCURS 0.
+
+  lf_kalnr-kalnr = i_kalnr.
+  APPEND lf_kalnr TO lt_kalnr.
+  CALL FUNCTION 'CKMS_HEADER_READ_WITH_ITAB'
+       EXPORTING
+            refresh_buffer          = g_xflag_refresh
+       TABLES
+            in_kalnr                = lt_kalnr
+            out_ckmlhd              = lt_ckmlhd
+*             out_ckmlpr              = d_ckmlpr
+       EXCEPTIONS
+            no_data_found           = 1
+            input_data_inconsistent = 2
+            lock_system_failure     = 3
+            internal_error          = 4
+            OTHERS                  = 5.
+  CASE sy-subrc.
+    WHEN 0.
+    WHEN 1. RAISE no_data_found.
+    WHEN OTHERS. RAISE internal_error.
+  ENDCASE.
+  READ TABLE lt_ckmlhd INDEX 1 INTO gf_ckmlhd.
+ENDFORM.                               " MLS_READ_CKMLHD
+*&---------------------------------------------------------------------*
+*&      Form MLS_CONVERT_TOTALS
+*&---------------------------------------------------------------------*
+*
+*----------------------------------------------------------------------*
+FORM mls_convert_totals
+  USING it_mlcd TYPE t_mlcd
+  CHANGING et_mls TYPE t_mls.
+
+  DATA: lf_ckmlpp TYPE ckmlpp,
+        lf_ckmlcr TYPE ckmlcr,
+        lf_mls    TYPE f_mls,
+        lf_runperiod TYPE ckml_run_period_data,
+        ls_mlcd LIKE LINE OF it_mlcd,
+        l_abprd_o TYPE ckmlcr-abprd_o,
+        l_abkdm_o TYPE ckmlcr-abkdm_o,
+        l_abprd_mo TYPE ckmlcr-abprd_mo,
+        l_abkdm_mo TYPE ckmlcr-abkdm_mo.
+
+  lf_ckmlpp = gf_ckmlpp.
+
+  IF NOT gf_mlkey-run_id IS INITIAL.
+    CALL FUNCTION 'CKML_RUN_PERIOD_GET'
+      EXPORTING
+        i_run_id     = gf_mlkey-run_id
+      IMPORTING
+        es_runperiod = lf_runperiod
+      EXCEPTIONS
+        OTHERS       = 1.
+    IF sy-subrc <> 0.
+      CLEAR: lf_runperiod.
+    ENDIF.
+  ENDIF.
+
+* do for all currencies
+  LOOP AT gt_ckmlcr INTO lf_ckmlcr.
+*   beginning inventory
+    CLEAR lf_mls.
+    lf_mls-categ = y_categ_anfangsbestand.
+    lf_mls-otype = c_otype-categ.
+    lf_mls-level = 1.
+    lf_mls-menge = lf_ckmlpp-abkumo + lf_ckmlpp-umkumo.
+    lf_mls-pabwe_e = lf_ckmlcr-abprd_o.
+    lf_mls-pabwe_m = lf_ckmlcr-abprd_mo.
+    lf_mls-kabwe_e = lf_ckmlcr-abkdm_o.
+    lf_mls-kabwe_m = lf_ckmlcr-abkdm_mo.
+    IF lf_runperiod-appl = 'CUM '.
+      lf_mls-bewer = lf_ckmlcr-absalk3.
+    ENDIF.
+    PERFORM mls_line_complete USING gf_ckmlhd lf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls.
+    APPEND lf_mls TO et_mls.
+*   period opening
+*   Note 853377: Also necessary in case of cumulation
+    IF lf_ckmlpp-abkumo <> 0.
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_anfangsbestand.
+      lf_mls-otype = c_otype-period_opening.
+      lf_mls-level = 2.
+      lf_mls-menge = lf_ckmlpp-abkumo.
+      lf_mls-bewer = lf_ckmlcr-absalk3.
+      lf_mls-meins = lf_ckmlpp-meins.
+      lf_mls-curtp = lf_ckmlcr-curtp.
+      lf_mls-waers = lf_ckmlcr-waers.
+      lf_mls-peinh = lf_ckmlcr-peinh.
+      PERFORM mls_set_calc_kf CHANGING lf_mls.
+      PERFORM mls_calculate_price
+         USING lf_mls-ges lf_mls-menge lf_ckmlcr-peinh
+         CHANGING lf_mls-preis.
+      APPEND lf_mls TO et_mls.
+    ENDIF.
+*   price changes
+    IF gf_ckmlhd-mlast = '2'.
+      CLEAR lf_mls.
+      lf_mls-categ = y_categ_preisaenderungen.
+      lf_mls-otype = c_otype-categ.
+      lf_mls-level = 1.
+      PERFORM mls_line_complete USING gf_ckmlhd lf_ckmlpp lf_ckmlcr
+                                CHANGING lf_mls.
+      APPEND lf_mls TO et_mls.
+    ENDIF.
+*   receipts
+    CLEAR lf_mls.
+    lf_mls-categ = y_categ_zugaenge.
+    lf_mls-otype = c_otype-categ.
+    lf_mls-level = 1.
+    lf_mls-menge = lf_ckmlpp-zukumo.
+    lf_mls-pabwe_e = lf_ckmlcr-zuprd_o.
+    lf_mls-pabwe_m = lf_ckmlcr-zuprd_mo.
+    lf_mls-kabwe_e = lf_ckmlcr-zukdm_o.
+    lf_mls-kabwe_m = lf_ckmlcr-zukdm_mo.
+    PERFORM mls_line_complete USING gf_ckmlhd lf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls.
+    APPEND lf_mls TO et_mls.
+*   Other inward/outward movements
+    CLEAR lf_mls.
+    lf_mls-categ = y_categ_sonst_zugaenge.
+    lf_mls-otype = c_otype-categ.
+    lf_mls-level = 1.
+    lf_mls-menge = lf_ckmlpp-vpkumo.
+    lf_mls-pabwe_e = lf_ckmlcr-vpprd_o.
+    lf_mls-kabwe_e = lf_ckmlcr-vpkdm_o.
+    PERFORM mls_line_complete USING gf_ckmlhd lf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls.
+    APPEND lf_mls TO et_mls.
+*   Consumption
+    CLEAR lf_mls.
+    lf_mls-categ = y_categ_verbraeuche.
+    lf_mls-otype = c_otype-categ.
+    lf_mls-level = 1.
+    lf_mls-menge = lf_ckmlpp-vnkumo.
+    lf_mls-pabwe_e = lf_ckmlcr-vnprd_ea.
+    lf_mls-pabwe_m = lf_ckmlcr-vnprd_ma.
+    lf_mls-kabwe_e = lf_ckmlcr-vnkdm_ea.
+    lf_mls-kabwe_m = lf_ckmlcr-vnkdm_ma.
+    PERFORM mls_line_complete USING gf_ckmlhd lf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls.
+    APPEND lf_mls TO et_mls.
+*   Ending inventory
+    CLEAR lf_mls.
+    lf_mls-categ = y_categ_endbestand.
+    lf_mls-otype = c_otype-categ.
+    lf_mls-level = 1.
+    lf_mls-menge = lf_ckmlpp-lbkum.
+    lf_mls-bewer = lf_ckmlcr-salk3.
+    lf_mls-pabwe_e = lf_ckmlcr-ebprd_ea.
+    lf_mls-pabwe_m = lf_ckmlcr-ebprd_ma.
+    lf_mls-kabwe_e = lf_ckmlcr-ebkdm_ea.
+    lf_mls-kabwe_m = lf_ckmlcr-ebkdm_ma.
+*   calculate prelim. valuation of ending inventory if material has been
+*   revaluated
+    IF gf_ckmlhd-mlast  = '3'                        AND
+       lf_ckmlpp-status = y_abschlussbuchung_erfolgt AND
+       lf_ckmlcr-vprsv  = 'V'.
+      lf_mls-bewer = lf_ckmlcr-salk3 - lf_mls-pabwe_e - lf_mls-pabwe_m
+                                     - lf_mls-kabwe_e - lf_mls-kabwe_m.
+    ENDIF.
+    PERFORM mls_line_complete USING gf_ckmlhd lf_ckmlpp lf_ckmlcr
+                              CHANGING lf_mls.
+*   use Periodic unit price if it has been determined
+    IF gf_ckmlpp-status >= y_einstufig_abgerechnet.
+      lf_mls-preis = lf_ckmlcr-pvprs.
+    ENDIF.
+    APPEND lf_mls TO et_mls.
+  ENDLOOP.
+ENDFORM.                               " MLS_CONVERT_TOTALS
+
+*----------------------------------------------------------------------*
+*       Form  CCS_ADD_CATEG_LINES
+*----------------------------------------------------------------------*
+*       Add missing category lines (except cum. inv. line)
+*----------------------------------------------------------------------*
+FORM ccs_add_categ_lines
+  CHANGING et_ccs TYPE t_ccs.
+
+* get MEINS, CURTP, WAERS by reading first line
+  DATA lf_first_line TYPE f_ccs.
+  READ TABLE et_ccs INDEX 1 INTO lf_first_line.
+
+  DATA: l_categ  TYPE f_ccs-categ,
+        lt_categ TYPE f_ccs-categ OCCURS 0.
+* all needed categories:
+  APPEND y_categ_anfangsbestand TO lt_categ.
+  APPEND y_categ_zugaenge       TO lt_categ.
+  APPEND y_categ_verbraeuche    TO lt_categ.
+  APPEND y_categ_endbestand     TO lt_categ.
+
+* check if some categ lines are missing
+  DATA lf_ccs TYPE f_ccs.
+  LOOP AT lt_categ INTO l_categ.
+    READ TABLE et_ccs WITH KEY categ = l_categ
+                               otype = c_otype-categ
+                      TRANSPORTING NO FIELDS.
+    IF sy-subrc <> 0.
+      CLEAR lf_ccs.
+      lf_ccs-categ = l_categ.
+      lf_ccs-otype = c_otype-categ.
+      lf_ccs-level = 1.
+      lf_ccs-meins = lf_first_line-meins.
+      lf_ccs-curtp = lf_first_line-curtp.
+      lf_ccs-waers = lf_first_line-waers.
+      APPEND lf_ccs TO et_ccs.
+    ENDIF.
+  ENDLOOP.
+ENDFORM.                               " CCS_ADD_CATEG_LINES
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_HIDE_RESTTOPF
+*&---------------------------------------------------------------------*
+*       hide "resttopf"-bvalt lines which are unique for the appropriate
+*       ptyp.
+*----------------------------------------------------------------------*
+FORM ccs_hide_resttopf
+  CHANGING et_ccs TYPE t_ccs.
+
+  DATA: lf_ccs    TYPE f_ccs,
+        lf_prev   TYPE f_ccs,          "previous node
+        l_tabix   TYPE sy-tabix,       "of previous node
+        i         TYPE i,              "count of brothers
+        lf_bvalt_info TYPE f_bvalt_info.
+
+  LOOP AT et_ccs INTO lf_ccs WHERE level < 5.
+*   current node is parent of previous node
+    IF lf_ccs-level < lf_prev-level.
+*     previous node was a bvalt line without brothers
+      IF lf_prev-otype = c_otype-bvalt AND i = 0.
+        PERFORM mls_get_bvalt_info USING    lf_prev-bvalt
+                                   CHANGING lf_bvalt_info.
+*       bvalt line is "resttopf" => do not show this line
+        IF lf_bvalt_info-resttopf = 'X'.
+          lf_prev-hide = 'X'.
+          MODIFY et_ccs FROM lf_prev INDEX l_tabix
+                        TRANSPORTING hide.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+
+*   current node is a brother of the previous one
+    IF lf_ccs-level = lf_prev-level.
+      ADD 1 TO i.
+    ELSE.
+      CLEAR i.
+    ENDIF.
+
+    lf_prev = lf_ccs.
+    l_tabix = sy-tabix.
+  ENDLOOP.
+
+* process last node (see above)
+* previous node was a bvalt line without brothers
+  IF lf_prev-otype = c_otype-bvalt AND i = 0.
+    PERFORM mls_get_bvalt_info USING    lf_prev-bvalt
+                               CHANGING lf_bvalt_info.
+*   bvalt line is "resttopf" => do not show this line
+    IF lf_bvalt_info-resttopf = 'X'.
+      lf_prev-hide = 'X'.
+      MODIFY et_ccs FROM lf_prev INDEX l_tabix
+                    TRANSPORTING hide.
+    ENDIF.
+  ENDIF.
+
+ENDFORM.                               " CCS_HIDE_RESTTOPF
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_BUILD_SUM_LINES
+*&---------------------------------------------------------------------*
+*       Sum the lines (table IT_CCS) of level I_LEVEL.
+*       The calculated sum lines are returned in the table ET_SUM.
+*----------------------------------------------------------------------*
+FORM ccs_build_sum_lines
+  USING    i_level TYPE f_ccs-level
+           it_ccs  TYPE t_ccs
+  CHANGING et_sum  TYPE t_ccs.
+
+  DATA: lf_line TYPE f_ccs,
+        lf_sum_line TYPE f_ccs.
+
+* read all lines of the given level
+  LOOP AT it_ccs INTO lf_line
+                      WHERE level = i_level.
+    IF lf_line-categ <> lf_sum_line-categ
+       OR ( i_level > 2 AND lf_line-ptyp <> lf_sum_line-ptyp )
+       OR ( i_level = 4 AND lf_line-vmat <> lf_sum_line-vmat ).
+*     insert "old" sum line if filled
+      IF NOT lf_sum_line IS INITIAL.
+        APPEND lf_sum_line TO et_sum.
+      ENDIF.
+*     initialize sum line with data from current line
+      lf_sum_line = lf_line.
+      CLEAR lf_sum_line-bvalt.
+      lf_sum_line-level = i_level - 1.
+      CASE i_level.
+        WHEN 2.                        "sum lines are categ lines
+          CLEAR lf_sum_line-ptyp.
+          lf_sum_line-otype = c_otype-categ.
+        WHEN 3.                        "sum lines are ptyp lines
+          CLEAR lf_sum_line-vmat.
+          lf_sum_line-otype = c_otype-ptyp.
+        WHEN 4.                        "sum lines are vmat lines
+          lf_sum_line-otype = c_otype-vmat.
+      ENDCASE.
+    ELSE.
+*     add key figures of current line to sum line
+      PERFORM ccs_add_kf USING lf_line lf_sum_line
+                         CHANGING lf_sum_line.
+    ENDIF.
+  ENDLOOP.
+* insert last sum line
+  IF NOT lf_sum_line IS INITIAL.
+    APPEND lf_sum_line TO et_sum.
+  ENDIF.
+ENDFORM.                               " CCS_BUILD_SUM_LINES
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_ADD_KF
+*&---------------------------------------------------------------------*
+*       add key figures: E_CCS = I_CCS1 + I_CCS2
+*----------------------------------------------------------------------*
+FORM ccs_add_kf
+  USING    i_ccs1 TYPE f_ccs
+           i_ccs2 TYPE f_ccs
+  CHANGING e_ccs  TYPE f_ccs.
+
+  STATICS: lf_i1 TYPE f_ccs_kf,
+           lf_i2 TYPE f_ccs_kf,
+           lf_e  TYPE f_ccs_kf.
+
+  MOVE-CORRESPONDING: i_ccs1 TO lf_i1,
+                      i_ccs2 TO lf_i2.
+  CLEAR lf_e.
+  ADD-CORRESPONDING lf_i1 TO lf_e.
+  ADD-CORRESPONDING lf_i2 TO lf_e.
+  MOVE-CORRESPONDING lf_e TO e_ccs.
+
+ENDFORM.                               " CCS_ADD_KF
+*
+**&---------------------------------------------------------------------*
+**&      Form  CCS_BUILD_SUM_LINES
+**&---------------------------------------------------------------------*
+**       Sum the lines (table IT_CCS) of level I_LEVEL.
+**       The calculated sum lines are returned in the table ET_SUM.
+**----------------------------------------------------------------------*
+*FORM ccs_build_sum_lines
+*  USING    i_level TYPE f_ccs-level
+*           it_ccs  TYPE t_ccs
+*  CHANGING et_sum  TYPE t_ccs.
+*
+*  DATA: lf_line TYPE f_ccs,
+*        lf_sum_line TYPE f_ccs.
+*
+** read all lines of the given level
+*  LOOP AT it_ccs INTO lf_line
+*                      WHERE level = i_level.
+*    IF lf_line-categ <> lf_sum_line-categ
+*       OR ( i_level > 2 AND lf_line-ptyp <> lf_sum_line-ptyp )
+*       OR ( i_level = 4 AND lf_line-vmat <> lf_sum_line-vmat ).
+**     insert "old" sum line if filled
+*      IF NOT lf_sum_line IS INITIAL.
+*        APPEND lf_sum_line TO et_sum.
+*      ENDIF.
+**     initialize sum line with data from current line
+*      lf_sum_line = lf_line.
+*      CLEAR lf_sum_line-bvalt.
+*      lf_sum_line-level = i_level - 1.
+*      CASE i_level.
+*        WHEN 2.                        "sum lines are categ lines
+*          CLEAR lf_sum_line-ptyp.
+*          lf_sum_line-otype = c_otype-categ.
+*        WHEN 3.                        "sum lines are ptyp lines
+*          CLEAR lf_sum_line-vmat.
+*          lf_sum_line-otype = c_otype-ptyp.
+*        WHEN 4.                        "sum lines are vmat lines
+*          lf_sum_line-otype = c_otype-vmat.
+*      ENDCASE.
+*    ELSE.
+**     add key figures of current line to sum line
+*      PERFORM ccs_add_kf USING lf_line lf_sum_line
+*                         CHANGING lf_sum_line.
+*    ENDIF.
+*  ENDLOOP.
+** insert last sum line
+*  IF NOT lf_sum_line IS INITIAL.
+*    APPEND lf_sum_line TO et_sum.
+*  ENDIF.
+*ENDFORM.                               " CCS_BUILD_SUM_LINES
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_CONVERT_VALUES
+*&---------------------------------------------------------------------*
+*       Convert cost fields to cost components, set sum field
+*       The names of the cost fields in structure if_cofields must be
+*       KST001, KST002, ..., KST040.
+*----------------------------------------------------------------------*
+FORM ccs_convert_values
+  TABLES   it_tckh3    STRUCTURE tckh3
+  USING    if_cofields                 "preconditions see above!
+           i_varfix    TYPE mlccs_d_sel_varfix
+  CHANGING ef_ccs      TYPE f_ccs.
+
+  DATA: lf_tckh3 TYPE tckh3,
+        n(3) TYPE n,
+        l_elm_name(15),
+        l_kst_hv_name(15),
+        l_kst_hf_name(15),
+        l_kst_hv TYPE ckmlkeph-kst001,
+        l_kst_hf TYPE ckmlkeph-kst001.
+  FIELD-SYMBOLS: <elm>    TYPE f_ccs-elm001,                "CC
+                 <kst_hv> TYPE ckmlkeph-kst001,  "total cost
+                 <kst_hf> TYPE ckmlkeph-kst001.  "fix cost
+  ef_ccs-wert = 0.
+* do for every CC
+  LOOP AT it_tckh3 INTO lf_tckh3.
+    CHECK sy-tabix <= ck_g_ph.              "at most 40 CCs for display
+    n = sy-tabix.
+    CONCATENATE 'ELM' n INTO l_elm_name.
+    ASSIGN COMPONENT l_elm_name OF STRUCTURE ef_ccs TO <elm>.
+    CLEAR: l_kst_hv, l_kst_hf.
+*   determine cost field which contains the total costs
+    IF NOT ( lf_tckh3-el_hv IS INITIAL ).
+      CONCATENATE 'KST' lf_tckh3-el_hv INTO l_kst_hv_name.
+      ASSIGN COMPONENT l_kst_hv_name OF STRUCTURE if_cofields
+             TO <kst_hv>.
+      l_kst_hv = <kst_hv>.
+    ENDIF.
+*   determine cost field which contains the fix costs
+    IF NOT ( lf_tckh3-el_hf IS INITIAL ).  " may be it does not exist
+      CONCATENATE 'KST' lf_tckh3-el_hf INTO l_kst_hf_name.
+      ASSIGN COMPONENT l_kst_hf_name OF STRUCTURE if_cofields
+             TO <kst_hf>.
+      l_kst_hf = <kst_hf>.
+    ENDIF.
+*   fill value for the CC: consider stock valuation relevance
+    <elm> = 0.
+    IF lf_tckh3-besbw = 'G' OR         " total costs are relevant
+      NOT ( h_expert_user IS INITIAL ).
+      CASE i_varfix.
+        WHEN ' '. <elm> = l_kst_hv.    "total costs
+        WHEN 'F'. <elm> = l_kst_hf.    "fix costs
+        WHEN 'V'. <elm> = l_kst_hv - l_kst_hf. "variable costs
+      ENDCASE.
+    ELSEIF lf_tckh3-besbw = 'V'. " only variable costs are relevant
+      CASE i_varfix.
+        WHEN ' ' OR 'V'. <elm> = l_kst_hv - l_kst_hf.
+        WHEN OTHERS.
+      ENDCASE.
+    ELSE.                              " costs are NOT relevant
+    ENDIF.
+    ADD <elm> TO ef_ccs-wert.
+  ENDLOOP.
+ENDFORM.                               " CCS_CONVERT_VALUES
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_NEGATIVE_KF
+*&---------------------------------------------------------------------*
+*       change sign of key figures: EF_CCS = (-1)*EF_CCS
+*----------------------------------------------------------------------*
+FORM ccs_negative_kf
+  CHANGING ef_ccs TYPE f_ccs.
+
+  STATICS: lf_i TYPE f_ccs_kf,
+           lf_e TYPE f_ccs_kf.
+  MOVE-CORRESPONDING ef_ccs TO lf_i.
+  CLEAR lf_e.
+  SUBTRACT-CORRESPONDING lf_i FROM lf_e.
+  MOVE-CORRESPONDING lf_e TO ef_ccs.
+ENDFORM.                               " CCS_NEGATIVE_KF
+
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_CONVERT_KEPH_MLCD
+*&---------------------------------------------------------------------*
+*       convert to format of output table
+*----------------------------------------------------------------------*
+FORM ccs_convert_keph_mlcd
+  USING    it_keph           TYPE ccs01_t_keph_mlcd
+           it_keph_not_alloc TYPE ccs01_t_keph_mlcd
+  CHANGING et_ccs  TYPE t_ccs.
+
+  FIELD-SYMBOLS: <keph> LIKE LINE OF it_keph.
+  DATA: lf_ccs        TYPE f_ccs,
+        l_key         TYPE string,
+        l_key_old     TYPE string,
+        lf_bvalt_info TYPE f_bvalt_info,
+        lf_mlccs_cu   TYPE mlccs_s_customizing,
+        l_exp_docs.
+
+* check if documents exist in order to prepare the expandation of nodes
+  CALL FUNCTION 'MLCCS_READ_CUSTOMIZING'
+    EXPORTING
+      i_bwkey              = gf_ccskey-bwkey
+    IMPORTING
+      ef_mlccs_customizing = lf_mlccs_cu
+    EXCEPTIONS
+      OTHERS               = 1.
+  lf_mlccs_cu-xbeleg = 'X'.
+  IF NOT ( lf_mlccs_cu-xbeleg IS INITIAL ).
+    l_exp_docs = 'X'.
+  ENDIF.
+
+  LOOP AT it_keph ASSIGNING <keph>.
+    CLEAR lf_ccs.
+    MOVE-CORRESPONDING <keph> TO lf_ccs.
+    CONCATENATE <keph>-categ <keph>-ptyp <keph>-bvalt <keph>-objtyp
+                INTO l_key.
+*   MLCCT or KKZST are not part of the key for the quantity, so it could
+*   be aggregated several times. To avoid this, the field is cleared.
+    IF l_key = l_key_old.
+      CLEAR lf_ccs-menge.
+    ENDIF.
+*   convert to values of cost components
+    PERFORM ccs_convert_values TABLES gt_ccs_tckh3
+                               USING <keph> gf_ccskey-varfix
+                               CHANGING lf_ccs.
+*   the values for KKZST = S have to be calculated:
+*   values(KKZST=S) = values(KKZST=' ') - values (KKZST='X')
+*   ==> change sign for values(KKZST='X')
+    IF gf_ccskey-kkzst = 'S' AND <keph>-kkzst = 'X'.
+      PERFORM ccs_negative_kf CHANGING lf_ccs.
+    ENDIF.
+*   analyse the line: it is...
+*   ...period opening
+    IF <keph>-objtyp = c_otype-period_opening.
+      lf_ccs-otype = c_otype-period_opening.
+      lf_ccs-level = 2.
+*   ...price changes
+    ELSEIF <keph>-objtyp = c_otype-price_changes.
+      IF lf_mlccs_cu-xbeleg IS INITIAL.
+        lf_ccs-otype = c_otype-price_changes.
+        lf_ccs-level = 2.
+      ELSE. "ignore (the corresponding documents will be displayed)
+        CONTINUE.
+      ENDIF.
+*   ...bvalt line
+    ELSEIF NOT lf_ccs-bvalt IS INITIAL.
+      lf_ccs-otype    = c_otype-bvalt.
+      lf_ccs-expander = l_exp_docs.
+      lf_ccs-level    = 3.
+      IF lf_ccs-categ = y_categ_verbraeuche.
+*       check if bvalt is multilevel-consumption
+        PERFORM mls_get_bvalt_info USING lf_ccs-bvalt
+                                   CHANGING lf_bvalt_info.
+        MOVE-CORRESPONDING lf_bvalt_info TO lf_ccs.
+        IF NOT lf_bvalt_info-vmat IS INITIAL. "multilevel-consumption
+          lf_ccs-level = 4.
+        ENDIF.
+      ENDIF.
+*   ...ptyp line
+    ELSEIF NOT lf_ccs-ptyp IS INITIAL.
+      lf_ccs-otype    = c_otype-ptyp.
+      lf_ccs-expander = l_exp_docs.
+      lf_ccs-level    = 2.
+      IF lf_ccs-ptyp = 'DC'.           "debit/credit 4.6C
+        lf_ccs-otype = c_otype-mlcd.
+      ENDIF.
+*   ...categ line
+    ELSEIF NOT lf_ccs-categ IS INITIAL.
+      lf_ccs-otype = c_otype-categ.
+      lf_ccs-level = 1.
+    ELSE.                                                   "unknown
+      CONTINUE.
+    ENDIF.
+*
+    COLLECT lf_ccs INTO et_ccs.
+
+    l_key_old = l_key.
+  ENDLOOP.
+
+* convert not allocated line
+  CLEAR l_key_old.
+  LOOP AT it_keph_not_alloc ASSIGNING <keph>.
+    CLEAR lf_ccs.
+    MOVE-CORRESPONDING <keph> TO lf_ccs.
+    CONCATENATE <keph>-categ <keph>-ptyp <keph>-bvalt <keph>-objtyp
+                INTO l_key.
+*   MLCCT or KKZST are not part of the key for the quantity, so it could
+*   be aggregated several times. To avoid this, the field is cleared.
+    IF l_key = l_key_old.
+      CLEAR lf_ccs-menge.
+    ENDIF.
+*   convert to values of cost components
+    PERFORM ccs_convert_values TABLES gt_ccs_tckh3
+                               USING <keph> gf_ccskey-varfix
+                               CHANGING lf_ccs.
+*   the values for KKZST = S have to be calculated:
+*   values(KKZST=S) = values(KKZST=' ') - values (KKZST='X')
+*   ==> change sign for values(KKZST='X')
+    IF gf_ccskey-kkzst = 'S' AND <keph>-kkzst = 'X'.
+      PERFORM ccs_negative_kf CHANGING lf_ccs.
+    ENDIF.
+
+    lf_ccs-otype = c_otype-not_allocated.
+    lf_ccs-level = 2.
+    COLLECT lf_ccs INTO et_ccs.
+
+    l_key_old = l_key.
+  ENDLOOP.
+
+  SORT et_ccs BY categ ptyp vmat bvalt level.
+ENDFORM.                               " CCS_CONVERT_KEPH_MLCD
+
+
+
+*----------------------------------------------------------------------*
+*       Form  CCS_SET_BUFFER_BVALT_INFO
+*----------------------------------------------------------------------*
+*       Get bvalt infos (texts etc.) for all bvalt lines in
+*       IT_KEPH_MLCD.
+*       These infos are written to buffer.
+*----------------------------------------------------------------------*
+FORM ccs_set_buffer_bvalt_info TABLES it_bvalt.
+
+  DATA: lf_alproc_texts TYPE ckml_s_alproc_texts,
+        lt_alproc_texts TYPE ckml_t_alproc_texts.
+  FIELD-SYMBOLS: <bvalt> TYPE ckml_alprocnr.
+
+* get bvalt lines and fill interface table
+  LOOP AT it_bvalt.
+    ASSIGN COMPONENT 'BVALT' OF STRUCTURE it_bvalt TO <bvalt>.
+    CHECK NOT <bvalt> IS INITIAL.
+    lf_alproc_texts-kalnr = <bvalt>.
+    APPEND lf_alproc_texts TO lt_alproc_texts.
+  ENDLOOP.
+
+  CALL FUNCTION 'CKML_MGV_PROCALTN_TEXT_READ'
+       EXPORTING
+*           I_KALNR            =
+            i_language         = sy-langu
+*           I_EDIT_LENGTH      =
+       CHANGING
+            ct_alproc_texts    = lt_alproc_texts
+       EXCEPTIONS
+            OTHERS             = 1.
+  .
+  IF sy-subrc <> 0.
+* MESSAGE ID SY-MSGID TYPE SY-MSGTY NUMBER SY-MSGNO
+*         WITH SY-MSGV1 SY-MSGV2 SY-MSGV3 SY-MSGV4.
+  ENDIF.
+
+* write these infos to buffer
+  CLEAR gt_bvalt_info.
+  DATA: lf_bvalt_info TYPE f_bvalt_info.
+  LOOP AT lt_alproc_texts INTO lf_alproc_texts.
+    CLEAR lf_bvalt_info.
+    MOVE-CORRESPONDING lf_alproc_texts TO lf_bvalt_info.
+    IF lf_alproc_texts-bom_exists = 'X'.
+      MOVE-CORRESPONDING
+           lf_alproc_texts-header_data TO lf_bvalt_info-vmat.
+    ENDIF.
+    lf_bvalt_info-otyp  = lf_alproc_texts-header_data-otyp.
+    lf_bvalt_info-bvalt = lf_alproc_texts-kalnr.
+    lf_bvalt_info-text  = lf_alproc_texts-valid_name.
+    APPEND lf_bvalt_info TO gt_bvalt_info.
+  ENDLOOP.
+
+ENDFORM.                               " CCS_SET_BUFFER_BVALT_INFO
+
+*&---------------------------------------------------------------------*
+*&      Form  CCS_CHECK_CATEG_VP
+*&---------------------------------------------------------------------*
+*       no level 2 lines for category "other receipts/consump.".
+*       ==> delete the category line
+*----------------------------------------------------------------------*
+FORM ccs_check_categ_vp
+  CHANGING et_ccs TYPE t_ccs.
+
+  READ TABLE et_ccs WITH KEY categ = y_categ_sonst_zugaenge
+                             level = 2
+                    TRANSPORTING NO FIELDS.
+  IF sy-subrc <> 0.
+    DELETE et_ccs WHERE categ = y_categ_sonst_zugaenge.
+  ENDIF.
+ENDFORM.                    "ccs_check_categ_vp

@@ -1,0 +1,36 @@
+===== Function Use ZBWTY0001 (Structure in Table Type) =====
+.INCLUDE	STREENODE		0	0	Description of a Hierarchy Node
+TEXT	GBST_TEXT	CHAR	45	0	財務報表項目的短內文
+SUM	XSUME_F02E	CHAR	1	0	指示碼﹕顯示控制合計的總額？
+TOT	XSUMS_F02E	CHAR	1	0	指示碼﹕顯示各級總額嗎?
+SIGN	RR_RSIGN	CHAR	1	0	符號變更（+/-）
+HKONT	ZBWTY0004		0	0	Get OB58 Setting: Table type - HKONT
+REFERENCE	ZBWTY0002		0	0	Get OB58 Setting: Table type - Normal
+VALUE	ZBWTY0002		0	0	Get OB58 Setting: Table type - Normal
+TAG	ZBWTY0003		0	0	Get OB58 Setting: Table type - TAG
+
+
+===== Structure Use for REFFERENCE, VALUE - ZBWTY0002 (Structure in Table Type) =====
+SIGN	BAPISIGN	CHAR	1	0	範圍表格之包含 / 除外特性 SIGN
+OPTION	BAPIOPTION	CHAR	2	0	範圍表格之選擇運算碼 OPTION
+LOW	CHAR100	CHAR	100	0	字元 100
+HIGH	CHAR100	CHAR	100	0	字元 100
+
+
+===== Structure Use for TAG - ZBWTY0003 (Structure in Table Type) =====
+SIGN	BAPISIGN	CHAR	1	0	範圍表格之包含 / 除外特性 SIGN
+OPTION	BAPIOPTION	CHAR	2	0	範圍表格之選擇運算碼 OPTION
+LOW	CHAR100	CHAR	100	0	字元 100
+HIGH	CHAR100	CHAR	100	0	字元 100
+TAG	CHAR100	CHAR	100	0	字元 100
+
+
+===== Structure Use for HKONT - ZBWTY0004 (Structure in Table Type) =====
+SIGN	BAPISIGN	CHAR	1	0	範圍表格之包含 / 除外特性 SIGN
+OPTION	BAPIOPTION	CHAR	2	0	範圍表格之選擇運算碼 OPTION
+LOW	VONKT_F02E	CHAR	10	0	來源科目編號
+HIGH	BISKT_F02E	CHAR	10	0	至科目號碼
+DEBIT	XSOLL_F02E	CHAR	1	0	指示碼：若有借方餘額，是否輸入項目有關嗎？
+CREDIT	XHABN_F02E	CHAR	1	0	指示碼：若有貸方餘額，與輸入項目有關嗎？
+KTOPL	KTOPL	CHAR	4	0	會計科目表
+

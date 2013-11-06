@@ -1,0 +1,885 @@
+***********************************************************************
+**Program name: ZAVMFIR004
+**Description : «È¤á§b±bµû¦ôªí(±bÄÖ¤ÀªRªí)
+**Date/Author : 2007.03.15
+***********************************************************************
+** M O D I F I C A T I O N  L O G
+***********************************************************************
+** ChangeDate  Programmer  Request     Description
+** ==========  ==========  ==========  =========================
+** 2007.03.15  Joey                    New program
+************************************************************************
+REPORT zavmfir004 NO STANDARD PAGE HEADING
+                  MESSAGE-ID zavmfi01
+                  LINE-SIZE 160
+                  LINE-COUNT 65(5) .
+
+**========================================================
+**  Global Date declear
+**========================================================
+INCLUDE zavmfir004top.
+INCLUDE zavmfir004f01.
+
+**========================================================
+**  Selection Screen Events
+**========================================================
+
+*N740800 Clean up for Selection Screens
+AT SELECTION-SCREEN OUTPUT.
+  IF acc_mode IS INITIAL.
+    LOOP AT SCREEN.
+      IF screen-group1 = '508'.
+        screen-active    = '0'.
+        MODIFY SCREEN.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.
+*---add-on---hidden logcital database fields<<
+  PERFORM hidden_dbs_fields.
+
+AT SELECTION-SCREEN ON akonts.
+*    Konvertierung der Kontonummer
+*    -----------------------------
+  LOOP AT akonts.
+    PERFORM alphaformat(sapfs000)
+      USING akonts-low akonts-low.
+    PERFORM alphaformat(sapfs000)
+      USING akonts-high akonts-high.
+    MODIFY akonts.
+  ENDLOOP.
+
+AT SELECTION-SCREEN ON akontp.
+*    Konvertierung der Kontonummer
+*    -----------------------------
+  LOOP AT akontp.
+    PERFORM alphaformat(sapfs000)
+      USING akontp-low akontp-low.
+    PERFORM alphaformat(sapfs000)
+      USING akontp-high akontp-high.
+    MODIFY akontp.
+  ENDLOOP.
+
+*AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_lvar.
+*  gs_variant-report  = sy-repid.
+*  gs_variant-variant = p_lvar.
+*  PERFORM f4_for_s_lvar   USING gs_variant.
+*  p_lvar = gs_variant-variant.
+
+AT SELECTION-SCREEN.
+  IF rastbis1 GT '998'
+  OR rastbis2 GT '998'
+  OR rastbis3 GT '998'
+  OR rastbis4 GT '998'
+  OR rastbis5 GT '998'.
+*   SET CURSOR FIELD RASTBIS5.
+    MESSAGE e381.
+  ENDIF.
+
+  IF NOT rastbis5 IS INITIAL.
+    IF  rastbis5 GT rastbis4
+    AND rastbis4 GT rastbis3
+    AND rastbis3 GT rastbis2
+    AND rastbis2 GT rastbis1.
+    ELSE.
+      MESSAGE e379.
+    ENDIF.
+  ELSE.
+    IF NOT rastbis4 IS INITIAL.
+      IF  rastbis4 GT rastbis3
+      AND rastbis3 GT rastbis2
+      AND rastbis2 GT rastbis1.
+      ELSE.
+        MESSAGE e379.
+      ENDIF.
+    ELSE.
+      IF NOT rastbis3 IS INITIAL.
+        IF  rastbis3 GT rastbis2
+        AND rastbis2 GT rastbis1.
+        ELSE.
+          MESSAGE e379.
+        ENDIF.
+      ELSE.
+        IF NOT rastbis2 IS INITIAL.
+          IF  rastbis2 GT rastbis1.
+          ELSE.
+            MESSAGE e379.
+          ENDIF.
+        ELSE.
+*         nichts zu tun
+        ENDIF.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+
+  CLEAR bezshb.
+  REFRESH bezshb.
+  CONDENSE umsatzkz NO-GAPS.
+  IF NOT umsatzkz(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+1(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+1(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+2(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+2(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+3(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+3(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+4(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+4(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+5(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+5(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+6(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+6(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+7(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+7(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+8(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+8(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+  IF NOT umsatzkz+9(1) IS INITIAL.
+    CLEAR char1.
+    MOVE umsatzkz+9(1) TO char1.
+    PERFORM shbkz_pruefen.
+  ENDIF.
+
+  IF NOT acc_mode IS INITIAL.
+    verdicht = '6'.
+  ENDIF.
+
+  IF verdicht = '6'.
+    sortart  = '1'.
+*   RASTVERD = '1'.
+    xbukrdat = '2'.
+  ENDIF.
+
+*
+* SELECT * FROM T001.
+*   MOVE-CORRESPONDING T001 TO KKBERGES.
+*   APPEND KKBERGES.
+*   IF T001-BUKRS IN DD_BUKRS.
+*     MOVE T001-KKBER TO KKBERSEL-KKBER.
+*     COLLECT KKBERSEL.
+*   ENDIF.
+* ENDSELECT.
+
+* LOOP AT KKBERSEL.
+*   LOOP AT KKBERGES
+*     WHERE KKBER = KKBERSEL-KKBER.
+*     IF KKBERGES-BUKRS IN DD_BUKRS.
+*     ELSE.
+**      message Aussagkraft kredituberschreitung usw. gefahrdet.
+*     ENDIF.
+*   ENDLOOP.
+* ENDLOOP.
+
+INITIALIZATION.
+  get_frame_title: 1, 2.
+  monat = '16'.
+
+  CALL FUNCTION 'GET_ACCESSIBILITY_MODE'
+    IMPORTING
+      accessibility     = acc_mode
+    EXCEPTIONS
+      its_not_available = 1
+      OTHERS            = 2.
+
+  IF sy-subrc <> 0.
+* MESSAGE ID SY-MSGID TYPE SY-MSGTY NUMBER SY-MSGNO
+*         WITH SY-MSGV1 SY-MSGV2 SY-MSGV3 SY-MSGV4.
+  ENDIF.
+  IF NOT acc_mode IS INITIAL.
+    g_repid = sy-repid.
+*   PERFORM FIELDCAT_INIT USING GT_FIELDCAT[].
+*   PERFORM SORT_INIT USING GT_SORT[].
+*   PERFORM EVENTS_INIT USING GT_EVENTS[].
+*   PERFORM PRINT_INIT.
+  ENDIF.
+
+
+*---add-on<<
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR p_layout.
+  PERFORM f4_alv_layout CHANGING p_layout.
+*---add-on>>
+
+
+**========================================================
+**  Report Events
+**========================================================
+
+START-OF-SELECTION.
+*---add-on---input data to hidden fields
+  PERFORM input_to_hidden_fields.
+
+  COMMIT WORK.
+*- Fuellen zusatzlicher DB Sel-Opts
+*  COPY: GESBER TO DD_GSBER, LAND TO DD_LAND1, SACHBEAR TO DD_BUSAB,
+*        AKONTS TO DD_AKONT, AKONTP TO DD_HKONT.
+  copy: akonts to dd_akont, akontp to dd_hkont.
+
+  SELECT * FROM t001 APPENDING TABLE ht001
+    WHERE bukrs IN dd_bukrs.
+
+*- Standardseitenkopf fuellen ---------------------------------------*
+  MOVE '0'      TO bhdgd-inifl.
+  MOVE sy-linsz TO bhdgd-lines.
+  MOVE sy-uname TO bhdgd-uname.
+  MOVE sy-repid TO bhdgd-repid.
+  MOVE sy-title TO bhdgd-line1.
+  MOVE title    TO bhdgd-line2.
+  MOVE '    '   TO bhdgd-bukrs.
+  MOVE mikfiche TO bhdgd-miffl.
+  MOVE listsep  TO bhdgd-separ.
+  MOVE 'BUKRS'  TO bhdgd-domai.
+*- OP-Raster und Ueberschriften aufbereiten -------------------------*
+  PERFORM raster_aufbau.
+  PERFORM shb_kennzeichen.
+
+  IF n_belege <> space.
+    n_belege = 'X'.
+    b0sg-xstan = 'X'.
+  ELSE.
+    b0sg-xstan = ' '.
+  ENDIF.
+
+  IF stat_blg <> space.
+    stat_blg = 'X'.
+    b0sg-xstas = 'X'.
+  ENDIF.
+
+  IF monat IS INITIAL
+  OR monat GT '16'.
+    monat = '16'.
+  ENDIF.
+  bmonat-low    = '1'.
+  bmonat-high   = monat.
+  bmonat-option = 'BT'.
+  bmonat-sign   = 'I'.
+  APPEND bmonat.
+
+GET kna1.
+*HECK LAND.
+*HECK KONTENGR.
+  CLEAR adrs.
+  MOVE-CORRESPONDING kna1 TO adrs.
+  MOVE zeilenanzahl TO adrs-anzzl.
+  CALL FUNCTION 'ADDRESS_INTO_PRINTFORM'
+    EXPORTING
+      adrswa_in  = adrs
+    IMPORTING
+      adrswa_out = adrs.
+
+  IF NOT konzvers IS INITIAL.
+    CLEAR checksaldo.
+    CLEAR checksald1.
+    CLEAR checksald2.
+    CLEAR checksald3.
+    CLEAR checksald4.
+    CLEAR checkagobl.
+    CLEAR waers2.
+    CLEAR wflag2.
+    CLEAR   hbsid.
+    REFRESH hbsid.
+    CLEAR   refbl.
+    REFRESH refbl.
+    sel-stamm  = 'N'.
+    sel-postn  = 'N'.
+    sel-post2  = 'N'.
+    CLEAR   rtab.
+    REFRESH rtab.
+    CLEAR   hknb1.
+    REFRESH hknb1.
+    CLEAR   c2.
+    REFRESH c2.
+    CLEAR   c3.
+  ENDIF.
+
+*ET KNKA.
+* SAVE_KLIMG = KNKA-KLIMG.   "Gesamtlimit
+* SAVE_KLIME = KNKA-KLIME.   "Einzellimit
+* SAVE_WAERS = KNKA-WAERS.   "Wahrung
+* SAVE_DLAUS = KNKA-DLAUS.   "letzte Auskunft
+
+
+*ET KNKK.
+* MOVE-CORRESPONDING KNKK TO KREDK.
+* INDEX = 0.
+*  DO VARYING HF
+*               FROM KREDK-KKBER+3
+*               NEXT KREDK-KKBER+2.
+*     IF HF <> SPACE. EXIT. ENDIF.
+*     INDEX = SY-INDEX.
+*  ENDDO.
+*  SHIFT KREDK-KKBER BY INDEX PLACES RIGHT.
+* INDEX = 0.
+
+GET knb1.
+* Lfd. Geschaeftsjahr gemaess Stichtag besorgen ---------------------*
+* CHECK SACHBEAR.
+  CHECK akonts.
+  IF konzvers IS INITIAL.
+    CLEAR checksaldo.
+    CLEAR checksald1.
+    CLEAR checksald2.
+    CLEAR checksald3.
+    CLEAR checksald4.
+    CLEAR checkagobl.
+* CLEAR KREDK.
+    CLEAR hbsid.
+    REFRESH hbsid.
+    CLEAR refbl.
+    REFRESH refbl.
+    sel-stamm = 'N'.
+    sel-postn = 'N'.
+    CLEAR   rtab.
+    REFRESH rtab.
+  ENDIF.
+  CLEAR c.
+  CLEAR h-saldo.
+  CLEAR h-sald2.
+  CLEAR: zvverzug,zvper,zvtyp.
+  CLEAR: gb,
+         rasteruu,
+         tage.
+
+* laufendes Geschaftsjahr ermitteln
+* ---------------------------------
+  CALL FUNCTION 'GET_CURRENT_YEAR'
+    EXPORTING
+      bukrs = knb1-bukrs
+      date  = dd_stida
+    IMPORTING
+      curry = curry.
+* SELECT SINGLE * FROM T001 WHERE BUKRS EQ KNB1-BUKRS.
+  READ TABLE ht001 WITH KEY bukrs = knb1-bukrs.
+  t001 = ht001.
+  IF  NOT waers2 IS INITIAL
+  AND waers2 NE t001-waers.
+    wflag2 = '1'.
+  ENDIF.
+  waers2 = t001-waers.
+
+* clear rfsdo-dopruebs.
+
+GET knb4.
+* Ermittlung Zahlungseingang bei Zahlungen mit Skontoabzug-----------*
+
+  IF knb1-xzver <> space. "Daten uber Zahlungsverhalten aufgezeichnet?
+    PERFORM payment_forecast.
+  ELSE.
+    zvtage = space.
+  ENDIF.
+* MOVE KNB4-JAH01+2(2) TO ZVPER+2(2).
+  MOVE knb4-jah01      TO zvper+2(4).
+  MOVE knb4-mon01      TO zvper(2).
+  c-zvtyp     = zvtyp.
+  c-zvper     = zvper.
+  c-zvverzug  = zvverzug.
+
+GET knc1.
+  CHECK: knc1-gjahr = curry.
+  PERFORM cfaktor.
+  IF cfakt NE 0.
+    checksald1 = checksald1 + knc1-babzg / cfakt.
+    checksald2 = checksald2 + knc1-uabzg / cfakt.
+    checksald3 = checksald3 + knc1-kzins / cfakt.
+    checksald4 = checksald4 + knc1-kumag / cfakt.
+  ELSE.
+    checksald1 = checksald1 + knc1-babzg.
+    checksald2 = checksald2 + knc1-uabzg.
+    checksald3 = checksald3 + knc1-kzins.
+    checksald4 = checksald4 + knc1-kumag.
+  ENDIF.
+* CHECK CHECKSALD1 IN BERABZU2.
+* CHECK CHECKSALD2 IN UNBABZU2.
+* CHECK CHECKSALD3 IN ZINSE2.
+* CHECK CHECKSALD4 IN JHRAUSG2.
+* aktuellen Saldo ermitteln (fuer CHECK auf Saldo) ------------------*
+  PERFORM saldo_aktuell.
+  PERFORM kum_werte.
+* CHECK CHECKSALDO IN KKSALDO2.
+  sel-stamm = 'J'.
+
+
+GET knc3.
+  CHECK knc3-gjahr = curry.
+*  CHECK CHECKSALD1 IN BERABZU2.
+*  CHECK CHECKSALD2 IN UNBABZU2.
+*  CHECK CHECKSALD3 IN ZINSE2.
+*  CHECK CHECKSALD4 IN JHRAUSG2.
+*  CHECK CHECKSALDO IN KKSALDO2.
+*  Errechnen Sonderumsatz-Salden, Gesamtsaldo ------------------------*
+*  Trend, Umsatz pro Gesch.Bereich -----------------------------------*
+  PERFORM sonder_umsaetze.
+*  CHECK: C-AGOBLI IN AGOBLIG0,
+*  check: C-RGOBLI IN RGOBLIGO.
+  sel-stamm = 'J'.
+
+GET bsid.
+  IF konzvers IS INITIAL.
+    CHECK checksald1 IN berabzu2.
+    CHECK checksald2 IN unbabzu2.
+    CHECK checksald3 IN zinse2.
+    CHECK checksald4 IN jhrausg2.
+    CHECK checksaldo IN kksaldo2.
+    CHECK: checkagobl IN agoblig2.
+  ENDIF.
+*         C-RGOBLI IN RGOBLIGO.
+* CHECK GESBER.
+  CHECK akontp.
+  CASE bsid-bstat.
+    WHEN ' '.
+      CHECK n_belege EQ 'X'.
+    WHEN 'S'.
+      CHECK stat_blg EQ 'X'.
+    WHEN OTHERS.
+      EXIT.
+  ENDCASE.
+* CHECK SEL-STAMM = 'J'.
+
+* Einzelposten werden nur dann weiterverarbeitet, wenn ueberhaupt ---*
+* ein OP-Raster gewuenscht wird. ------------------------------------*
+  CHECK rastverd < '2'.
+
+* Bei SORTART = '2' werden nur Belege verarbeitet, welche in Fremd- -*
+* waehrung gebucht sind ---------------------------------------------*
+  IF sortart  = '2'.
+    CHECK bsid-waers NE t001-waers.
+  ENDIF.
+
+*ET BKPF.
+* CHECK SEL-STAMM = 'J'.
+  CHECK bsid-budat LE dd_stida.
+
+*ET BSEG.
+* CHECK SEL-STAMM = 'J'.
+
+  CLEAR faede.
+  MOVE-CORRESPONDING bsid TO faede.
+  faede-koart = 'D'.
+
+  CALL FUNCTION 'DETERMINE_DUE_DATE'
+    EXPORTING
+      i_faede = faede
+    IMPORTING
+      e_faede = faede
+    EXCEPTIONS
+      OTHERS  = 1.
+
+  bsega-netdt = faede-netdt.
+
+* TAGE gemaess Rasterart ermitteln -----------------------------------*
+* Netto-Faelligkeit --------------------------------------------------*
+* NTAGE = BSEGA-NETDT - DD_STIDA.
+  ntage = faede-netdt - dd_stida.
+* Ueber-Faelligkeit --------------------------------------------------*
+* UTAGE = DD_STIDA - BSEGA-NETDT.
+  utage = dd_stida - faede-netdt.
+* IF NOT BSID-ZFBDT IS INITIAL.
+* Skonto1-Faelligkeit ------------------------------------------------*
+* STAGE = BSID-ZFBDT + BSID-ZBD1T - DD_STIDA.
+* Voraussichtlicher Zahlungseingang-----------------------------------*
+* ZTAGE = BSID-ZFBDT + BSID-ZBD1T - DD_STIDA + ZVVERZUG.
+* ELSE.
+* Skonto1-Faelligkeit ------------------------------------------------*
+* STAGE = BSID-BLDAT + BSID-ZBD1T - DD_STIDA.
+* Voraussichtlicher Zahlungseingang-----------------------------------*
+* ZTAGE = BSID-BLDAT + BSID-ZBD1T - DD_STIDA + ZVVERZUG.
+* ENDIF.
+* Skonto1-Faelligkeit ------------------------------------------------*
+  stage = faede-sk1dt - dd_stida.
+* Voraussichtlicher Zahlungseingang-----------------------------------*
+  ztage = faede-sk1dt - dd_stida + zvverzug.
+  IF NOT pzuor    IS INITIAL
+  OR NOT konzvers IS INITIAL.
+    PERFORM einzelposten_save.
+  ELSE.
+* die Einzelposten werden nach den Tagen der ersten Rasterart --------*
+* sortiert -----------------------------------------------------------*
+    IF rart-net = 'X'.
+      tage = ntage.
+    ELSE.
+      IF rart-skt = 'X'.
+        tage = stage.
+      ELSE.
+        IF rart-zhl = 'X'.
+          tage = ztage.
+        ELSE.
+          IF rart-ueb = 'X'.
+            tage = utage.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+
+
+    CASE bsid-umsks.
+*--------------- Anzahlungen sammeln ---------------------------------*
+*--------------- auch wenn nicht von aussen abgegrenzt ---------------*
+      WHEN 'A'.
+        CLEAR rtab.
+        IF bsid-bstat NE 'S'.
+          MOVE: bsid-bukrs TO rtab-bukrs,
+                '0'      TO rtab-sortk,
+                bsid-gsber TO rtab-gsber,
+                rart     TO rtab-raart.
+          IF sortart = '2'.
+            MOVE bsid-waers TO rtab-waers.
+            MOVE bsega-wrshb TO rtab-anzah.
+          ELSE.
+            IF NOT konzvers IS INITIAL.
+              MOVE t001-waers TO rtab-waers.
+              MOVE bsega-dmshb TO rtab-anzah.
+            ELSE.
+              MOVE bsega-dmshb TO rtab-anzah.
+            ENDIF.
+          ENDIF.
+          CLEAR rtab-xguts.
+          IF NOT xgetausw IS INITIAL.
+            IF bsega-dmshb LT 0.
+              rtab-xguts = 'X'.
+            ENDIF.
+          ENDIF.
+          MOVE:
+          kna1-kunnr TO rtab-kunnr,
+          kna1-sortl TO rtab-sortl,
+          kna1-land1 TO rtab-land1.
+          COLLECT rtab.
+*--------------- Summieren ueber alle Geschaeftsbereiche -------------*
+          MOVE: '1'      TO rtab-sortk,
+                '**'     TO rtab-gsber.
+          COLLECT rtab.
+        ENDIF.
+    ENDCASE.
+
+    CHECK: budat,
+           bldat,
+           netdt.
+    sel-postn = 'J'.
+
+    IF sortart = '1'.
+      IF konzvers IS INITIAL .
+        PERFORM posten_rastern USING space.
+        MOVE space    TO gb-waers.
+      ELSE.
+        PERFORM posten_rastern USING t001-waers.
+        MOVE t001-waers TO gb-waers.
+      ENDIF.
+    ELSE.
+      PERFORM posten_rastern USING bsid-waers.
+      MOVE bsid-waers TO gb-waers.
+    ENDIF.
+
+*----- Saldoberechnung Uberfalligkeitsprufung
+    IF  utage GT '0'
+    AND utage IN vertage.
+      IF NOT xnurford IS INITIAL.
+        IF bsega-dmshb GT '0'.         "Falls keine Habenpositionen
+          h-sald2        = h-sald2        + bsega-dmshb.
+        ENDIF.                         "bei der berechnung beruck-
+      ELSE.                            "sichtigt werden sollen
+        h-sald2        = h-sald2        + bsega-dmshb.
+      ENDIF.
+    ENDIF.                             "hier die Sterne entfernen
+
+*---- nur bei Verdichtungsstufe '0' werden EINZELPOSTEN extrahiert --*
+    IF verdicht = '0'.
+*       MOVE   '3'    TO SATZART.
+*       MOVE BSID-GSBER TO GB-GSBER.
+*       MOVE BSEGA-DMSHB TO SHBETRAG.
+*------Der Fremdwahrungsbetrag soll nur Ubernommen werden, wenn sich
+*----- die WAHRUNG VON DER HAUSWAHRUNG UNTERSCHEIDET.
+*       IF BSID-WAERS EQ T001-WAERS.
+*         MOVE SPACE TO BSEGA-WRSHB.
+*       ENDIF.
+*       EXTRACT EINZELPOSTEN.
+      IF  utage GT '0'
+      AND utage IN vertage.
+        PERFORM einzelposten_sichern.
+      ENDIF.
+    ENDIF.
+  ENDIF.
+
+GET knb1 LATE.
+  IF konzvers IS INITIAL.
+    CHECK checksald1 IN berabzu2.
+    CHECK checksald2 IN unbabzu2.
+    CHECK checksald3 IN zinse2.
+    CHECK checksald4 IN jhrausg2.
+    CHECK checksaldo IN kksaldo2.
+    CHECK: checkagobl IN agoblig2.
+* CHECK  SEL-STAMM = 'J'.
+    IF NOT pzuor IS INITIAL.
+      PERFORM einzelposten_link.
+      PERFORM einzelposten_proc.
+    ENDIF.
+    CLEAR uebsaldo.
+
+* Bei SORTART = '2' werden nur dann Stammsatzdaten ausgegeben, wenn -*
+* auch Einzelposten gerastert wurden. -------------------------------*
+    IF sortart = '2'.
+      CHECK sel-postn = 'J'.
+    ENDIF.
+    IF NOT kausgabe IS INITIAL.
+      CHECK sel-postn = 'J'.
+    ENDIF.
+
+*----- Modifikation fur Uberfalligkeitsprufung
+    PERFORM cfaktor.
+    IF cfakt NE 0.
+      checksaldo = h-sald2        / cfakt.
+    ELSE.
+      checksaldo = h-sald2.
+    ENDIF.
+    CHECK checksaldo     IN uebesal2.
+
+    IF NOT xhitlist IS INITIAL.
+*----- Multiplikation um richtige Sortierung zu erreichen
+      uebsaldo = checksaldo * -1.
+    ENDIF.
+
+*---- nur bei Verdichtungsstufe '0' werden EINZELPOSTEN extrahiert --*
+    IF verdicht = '0'.
+      PERFORM einzelposten_extract.
+    ENDIF.
+
+    CLEAR: gb,
+           rasteruu,
+           tage.
+    MOVE '1' TO satzart.
+* Stammdaten extrahieren ---------------------------------------------*
+* Kreditueberschreitung ----------------------------------------------*
+* C-KREUEB = C-AGOBLI - KREDK-KLIMK.
+* Kreditlimit noch nicht uberschritten?------------------------------*
+
+* IF C-KREUEB < 0.
+*    C-KREUEB = 0.
+* ENDIF.
+
+* Gesamt-Obligo (relativ) --------------------------------------------*
+* IF KREDK-KLIMK > 0.
+*    C-RGOBLI = ( C-AGOBLI * 100 ) / KREDK-KLIMK.
+* ELSE.
+*    C-RGOBLI = 0.
+* ENDIF.
+*  CHECK: C-AGOBLI IN AGOBLIG2.
+*         C-RGOBLI IN RGOBLIGO.
+* CHECK: CHECKAGOBL IN AGOBLIG2.
+    CLEAR bsid.
+    EXTRACT stammdaten.
+* CLEAR C.
+* CLEAR KREDK.
+* CLEAR: ZVVERZUG,ZVPER,ZVTYP.
+* OP-Raster extrahieren ----------------------------------------------*
+    SORT rtab ASCENDING.
+
+    LOOP AT rtab.
+      MOVE:     '2'    TO satzart,
+            rtab-gsber TO gb-gsber,
+            rtab-waers TO gb-waers,
+            rtab-raart TO rasteruu.
+      EXTRACT op-raster.
+    ENDLOOP.
+  ELSE.
+    hknb1 = knb1.
+    APPEND hknb1.
+    MOVE-CORRESPONDING c TO c2.
+    c2-bukrs = knb1-bukrs.
+    APPEND c2.
+  ENDIF.
+
+*EJECT
+GET kna1 LATE.
+  IF NOT konzvers IS INITIAL.
+    CLEAR h-sald2.
+    IF wflag2 IS INITIAL.
+      CHECK checksald1 IN berabzu2.
+      CHECK checksald2 IN unbabzu2.
+      CHECK checksald3 IN zinse2.
+      CHECK checksald4 IN jhrausg2.
+      CHECK checksaldo IN kksaldo2.
+      CHECK: checkagobl IN agoblig2.
+    ENDIF.
+* CHECK  SEL-STAMM = 'J'.
+    IF NOT pzuor IS INITIAL.
+      PERFORM einzelposten_link.
+    ENDIF.
+    CLEAR uebsaldo.
+
+    CLEAR sel-post2.
+    LOOP AT hknb1.
+      knb1 = hknb1.
+      LOOP AT c2
+        WHERE bukrs = knb1-bukrs.
+        CLEAR c.
+        MOVE-CORRESPONDING c2 TO c.
+        EXIT.
+      ENDLOOP.
+      PERFORM summ_c3.
+      CLEAR sel-postn.
+      PERFORM einzelposten_proc.
+
+* Bei SORTART = '2' werden nur dann Stammsatzdaten ausgegeben, wenn -*
+* auch Einzelposten gerastert wurden. -------------------------------*
+      IF sortart = '2'.
+        IF sel-postn NE 'J'.
+          DELETE hknb1.
+        ENDIF.
+*       CHECK SEL-POSTN = 'J'.
+      ENDIF.
+      IF NOT kausgabe IS INITIAL.
+        IF sel-postn NE 'J'.
+          DELETE hknb1.
+        ENDIF.
+*       CHECK SEL-POSTN = 'J'.
+      ENDIF.
+      IF sel-postn =  'J'.
+        sel-post2 = 'J'.
+      ENDIF.
+    ENDLOOP.
+
+*----- Modifikation fur Uberfalligkeitsprufung
+    PERFORM cfaktor.
+    IF cfakt NE 0.
+      checksaldo = h-sald2        / cfakt.
+    ELSE.
+      checksaldo = h-sald2.
+    ENDIF.
+    CHECK checksaldo     IN uebesal2.
+
+    IF NOT xhitlist IS INITIAL.
+*----- Multiplikation um richtige Sortierung zu erreichen
+      uebsaldo = checksaldo * -1.
+    ENDIF.
+
+    IF sortart = '2'.
+      CHECK sel-post2 = 'J'.
+    ENDIF.
+    IF NOT kausgabe IS INITIAL.
+      CHECK sel-post2 = 'J'.
+    ENDIF.
+
+    LOOP AT hknb1.
+      knb1 = hknb1.
+      LOOP AT c2
+        WHERE bukrs = knb1-bukrs.
+        CLEAR c.
+        MOVE-CORRESPONDING c2 TO c.
+        EXIT.
+      ENDLOOP.
+*     PERFORM SUMM_C3.
+*---- nur bei Verdichtungsstufe '0' werden EINZELPOSTEN extrahiert --*
+      IF verdicht = '0'.
+        PERFORM einzelposten_extract.
+      ENDIF.
+
+      CLEAR: gb,
+             rasteruu,
+             tage.
+      MOVE '1' TO satzart.
+* Stammdaten extrahieren ---------------------------------------------*
+* Kreditueberschreitung ----------------------------------------------*
+* C-KREUEB = C-AGOBLI - KREDK-KLIMK.
+* Kreditlimit noch nicht uberschritten?------------------------------*
+
+* IF C-KREUEB < 0.
+*    C-KREUEB = 0.
+* ENDIF.
+
+* Gesamt-Obligo (relativ) --------------------------------------------*
+* IF KREDK-KLIMK > 0.
+*    C-RGOBLI = ( C-AGOBLI * 100 ) / KREDK-KLIMK.
+* ELSE.
+*    C-RGOBLI = 0.
+* ENDIF.
+*  CHECK: C-AGOBLI IN AGOBLIG2.
+*         C-RGOBLI IN RGOBLIGO.
+* CHECK: CHECKAGOBL IN AGOBLIG2.
+      CLEAR bsid.
+      EXTRACT stammdaten.
+* CLEAR C.
+* CLEAR KREDK.
+* CLEAR: ZVVERZUG,ZVPER,ZVTYP.
+* OP-Raster extrahieren ----------------------------------------------*
+      SORT rtab ASCENDING.
+
+      LOOP AT rtab
+        WHERE bukrs = knb1-bukrs.
+        MOVE:     '2'    TO satzart,
+              rtab-gsber TO gb-gsber,
+              rtab-waers TO gb-waers,
+              rtab-raart TO rasteruu.
+        EXTRACT op-raster.
+        CLEAR rtab-bukrs.
+        COLLECT rtab.
+      ENDLOOP.
+    ENDLOOP.
+
+    CLEAR knb1.
+* Bei SORTART = '2' werden nur dann Stammsatzdaten ausgegeben, wenn -*
+* auch Einzelposten gerastert wurden. -------------------------------*
+    CLEAR c.
+    IF wflag2 IS INITIAL.
+      MOVE-CORRESPONDING c3 TO c.
+    ENDIF.
+
+    CLEAR: gb,
+           rasteruu,
+           tage.
+    MOVE '1' TO satzart.
+* Stammdaten extrahieren ---------------------------------------------*
+* Kreditueberschreitung ----------------------------------------------*
+* C-KREUEB = C-AGOBLI - KREDK-KLIMK.
+* Kreditlimit noch nicht uberschritten?------------------------------*
+
+* IF C-KREUEB < 0.
+*    C-KREUEB = 0.
+* ENDIF.
+
+    CLEAR bsid.
+    EXTRACT stammdaten.
+* clear c.
+* OP-Raster extrahieren ----------------------------------------------*
+    SORT rtab ASCENDING.
+
+    LOOP AT rtab
+      WHERE bukrs = knb1-bukrs.
+      MOVE:     '2'    TO satzart,
+            rtab-gsber TO gb-gsber,
+            rtab-waers TO gb-waers,
+            rtab-raart TO rasteruu.
+      EXTRACT op-raster.
+    ENDLOOP.
+  ENDIF.
+  CLEAR adrs.
+
+*---Add-on---get standard data
+  PERFORM get_standard_data.
+
+END-OF-SELECTION.
+*---Add-on---get output data
+  PERFORM get_output_data.
+*---Add-on---output alv
+  PERFORM output_data.

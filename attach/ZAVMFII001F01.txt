@@ -1,0 +1,1019 @@
+*&---------------------------------------------------------------------*
+*&  Include           ZAVMFII001F01
+*&---------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*&      Form  F4_LAUFD
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM f4_laufd  USING p_laufd.
+
+  REFRESH tlaufk.
+  tlaufk-laufk = space.
+  tlaufk-sign  = 'I'.
+  APPEND tlaufk.
+  CALL FUNCTION 'F4_ZAHLLAUF'
+    EXPORTING
+      f1typ = 'D'
+      f2nme = 'P_LAUFI'
+    IMPORTING
+      laufd = p_laufd
+      laufi = p_laufi
+    TABLES
+      laufk = tlaufk.
+
+ENDFORM.                                                    " F4_LAUFD
+*&---------------------------------------------------------------------*
+*&      Form  F4_LAUFI
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM f4_laufi  USING    p_laufd.
+
+  REFRESH tlaufk.
+  tlaufk-laufk = space.
+  tlaufk-sign  = 'I'.
+  APPEND tlaufk.
+
+  CALL FUNCTION 'F4_ZAHLLAUF'
+    EXPORTING
+      f1typ = 'I'
+      f2nme = 'P_LAUFD'
+    IMPORTING
+      laufd = p_laufd
+      laufi = p_laufi
+    TABLES
+      laufk = tlaufk.
+
+ENDFORM.                                                    " F4_LAUFI
+*&---------------------------------------------------------------------*
+*&      Module  VALUE_LIST  OUTPUT
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+MODULE value_list OUTPUT.
+
+  SUPPRESS DIALOG.
+  LEAVE TO LIST-PROCESSING AND RETURN TO SCREEN 0.
+  SET PF-STATUS space.
+  NEW-PAGE NO-TITLE.
+  WRITE text-t01 COLOR COL_HEADING.
+  ULINE.
+  p_etype = 'BEN'.
+  WRITE: / p_etype COLOR COL_KEY, text-t02.
+  HIDE p_etype.
+  p_etype = 'SHA'.
+  WRITE: / p_etype COLOR COL_KEY, text-t06.
+  HIDE p_etype.
+  p_etype = 'SHR'.
+  WRITE: / p_etype COLOR COL_KEY, text-t03.
+  HIDE p_etype.
+  p_etype = 'OUR'.
+  WRITE: / p_etype COLOR COL_KEY, text-t04.
+  HIDE p_etype.
+
+  CLEAR p_etype.
+
+ENDMODULE.                 " VALUE_LIST  OUTPUT
+*&---------------------------------------------------------------------*
+*&      Form  modify_screen_attribute
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM modify_screen_attribute .
+
+  LOOP AT SCREEN .
+*-- Modify currency attribute
+    IF screen-group1 = 'SC1'.
+      screen-input = 0 .
+      MODIFY SCREEN .
+    ENDIF .
+  ENDLOOP .
+ENDFORM.                    " modify_screen_attribute
+*&---------------------------------------------------------------------*
+*&      Form  f4_bankn
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      -->P_P_BANKN  text
+*----------------------------------------------------------------------*
+FORM f4_bankn.
+
+  DATA:BEGIN OF lt_bank OCCURS 0,
+       bukrs TYPE t012k-bukrs,
+       hbkid TYPE t012k-hbkid,
+       hktid TYPE t012k-hktid,
+       bankn TYPE t012k-bankn,
+       bkont TYPE t012k-bkont,
+       waers TYPE t012k-waers,
+       END   OF lt_bank,
+       l_dynprofield LIKE help_info-dynprofld,
+       l_fieldname   LIKE dfies-fieldname,
+       lt_table LIKE dselc OCCURS 0 WITH HEADER LINE,
+       lt_field LIKE dfies OCCURS 0 WITH HEADER LINE,
+       lt_return LIKE ddshretval OCCURS 0 WITH HEADER LINE.
+
+  SELECT *
+    INTO CORRESPONDING FIELDS OF TABLE lt_bank
+    FROM t012k
+    WHERE bukrs EQ 'TW01'.
+
+  MOVE 'F0006'   TO lt_table-fldname.
+  MOVE 'P_WAERS' TO lt_table-dyfldname.
+  APPEND lt_table.
+
+  CALL FUNCTION 'F4IF_INT_TABLE_VALUE_REQUEST'
+    EXPORTING
+      retfield        = 'BANKN'
+      dynpprog        = sy-repid
+      dynpnr          = sy-dynnr
+      dynprofield     = 'P_BUKRS'
+      value_org       = 'S'
+    TABLES
+      value_tab       = lt_bank
+      dynpfld_mapping = lt_table
+      field_tab       = lt_field
+      return_tab      = lt_return.
+
+ENDFORM.                                                    " f4_bankn
+*&---------------------------------------------------------------------*
+*&      Form  get_reguh
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM get_reguh.
+
+  SELECT rbetr rwbtr srtgb waers zaldt lifnr zbukr hbkid
+         hktid vblnr laufd laufi xvorl kunnr empfg
+    INTO CORRESPONDING FIELDS OF TABLE it_data
+    FROM reguh
+    WHERE laufd EQ p_laufd
+      AND laufi EQ p_laufi
+      AND xvorl EQ 'X'
+      AND ( hbkid EQ 'HNCB' OR hbkid EQ 'CITI' )
+      AND vblnr NE space.
+
+  IF sy-subrc NE 0.
+    MESSAGE i001 .
+    STOP.
+  ENDIF.
+
+ENDFORM.                    " get_reguh_data
+*&---------------------------------------------------------------------*
+*&      Form  get_vendor_data
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM get_vendor_data .
+  DATA: l_tabix LIKE syst-tabix,
+        l_adrnr LIKE lfa1-adrnr,
+        l_date_from LIKE adr6-date_from.
+
+  LOOP AT it_data.
+    CLEAR: l_tabix,
+           l_adrnr,
+           l_date_from.
+
+    l_tabix = sy-tabix.
+
+*------select lfa1 lfb1
+    SELECT SINGLE a~ort01 a~land1 a~name1 a~stras a~stcd1 a~adrnr
+                  b~intad b~tlfxs b~zsabe b~tlfns
+      INTO (it_data-city1_v, it_data-country_v, it_data-name1_v,
+            it_data-street_v, it_data-stcd1_v, l_adrnr,
+            it_data-intad_v, it_data-tlfxs_v, it_data-zsabe_v, it_data-tlfns_v)
+      FROM lfa1 AS a INNER JOIN lfb1 AS b
+        ON a~lifnr = b~lifnr
+      WHERE a~lifnr EQ it_data-lifnr
+        AND b~bukrs EQ it_data-zbukr.
+
+    IF sy-subrc NE 0.
+      CONTINUE.
+    ENDIF.
+
+*------select adr6
+    SELECT SINGLE smtp_addr date_from
+      INTO (it_data-smtp_addr_v, l_date_from)
+      FROM adr6
+      WHERE addrnumber EQ l_adrnr
+        AND date_from EQ '00010101'
+        AND flgdefault EQ 'X'.
+
+    MODIFY it_data INDEX l_tabix.
+    CLEAR it_data.
+  ENDLOOP.
+
+ENDFORM.                    " get_vendor_data
+*&---------------------------------------------------------------------*
+*&      Form  get_company_data
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM get_company_data .
+  DATA: l_tabix LIKE syst-tabix,
+        l_date_from LIKE adrc-date_from.
+
+  LOOP AT it_data.
+    CLEAR: l_tabix,
+           l_date_from.
+
+    l_tabix = sy-tabix.
+
+*---select adrc
+    SELECT SINGLE a~city1 a~name1 a~street a~date_from t~waers
+      INTO (it_data-city1_c, it_data-name1_c, it_data-street_c, l_date_from, it_data-waers_l)
+      FROM t001 AS t INNER JOIN adrc AS a
+        ON t~adrnr = a~addrnumber
+      WHERE a~date_to EQ '99991231'
+        AND t~bukrs EQ it_data-zbukr.
+
+*---select j_1bbranch
+    SELECT SINGLE stcd1
+      INTO it_data-stcd1_c
+      FROM j_1bbranch
+      WHERE bukrs EQ it_data-zbukr.
+
+*---select t012k
+    SELECT SINGLE bankn waers
+      INTO (it_data-bankn, it_data-waers_c)
+      FROM t012k
+      WHERE bukrs EQ it_data-zbukr
+        AND hbkid EQ it_data-hbkid
+        AND hktid EQ it_data-hktid.
+
+*---select t012k bankn_our
+    IF p_etype(3) EQ 'OUR'.
+      SELECT SINGLE bankn
+        INTO it_data-bankn_our
+        FROM t012k
+        WHERE bukrs EQ it_data-zbukr
+          AND hbkid EQ it_data-hbkid
+          AND waers EQ 'TWD'.
+    ENDIF.
+
+    MODIFY it_data INDEX l_tabix.
+  ENDLOOP.
+
+ENDFORM.                    " get_company_data
+*&---------------------------------------------------------------------*
+*&      Form  output_to_hncb_l
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM output_to_hncb_l .
+  DATA: l_file_name TYPE string,
+        l_codepage(20) TYPE c,
+        l_field_no TYPE i,
+        l_field_no_c(2) TYPE c,
+        l_invoice_number_name TYPE string,
+        l_invoice_amount_name TYPE string,
+        l_subrc LIKE syst-subrc,
+        l_year TYPE i.
+  FIELD-SYMBOLS: <fs_number> TYPE ANY,
+                 <fs_amount> TYPE ANY.
+
+  LOOP AT it_data.
+*---get chinese year
+    CLEAR: l_year.
+    l_year = it_data-zaldt(4).
+    l_year = l_year - 1911.
+
+    WRITE: l_year                  TO it_output_hncb_l-col_1(2)  ,
+           it_data-zaldt+4(4)      TO it_output_hncb_l-col_1+2(4),
+           '1570'                  TO it_output_hncb_l-col_2 ,
+           '23611974'              TO it_output_hncb_l-col_3 ,
+           it_data-bankl_v         TO it_output_hncb_l-col_4 ,
+           it_data-bankn_v         TO it_output_hncb_l-col_5 ,
+           it_data-koinh_v         TO it_output_hncb_l-col_6 ,
+           it_data-rwbtr           TO it_output_hncb_l-col_7
+             CURRENCY it_data-waers NO-SIGN NO-GROUPING,
+           '圓剛科技股份有限公司'  TO it_output_hncb_l-col_8 ,
+           space                   TO it_output_hncb_l-col_9 ,
+           it_data-stcd1_v         TO it_output_hncb_l-col_10,
+           '1'                     TO it_output_hncb_l-col_11,
+           it_data-smtp_addr_v     TO it_output_hncb_l-col_12,
+           space                   TO it_output_hncb_l-col_13,
+           it_data-zuonr           TO it_output_hncb_l-col_14,
+           it_data-dmbtr           TO it_output_hncb_l-col_15.
+
+*---get invoice data
+    l_field_no = 13.
+    LOOP AT it_regup WHERE laufd EQ it_data-laufd
+                       AND laufi EQ it_data-laufi
+                       AND xvorl EQ it_data-xvorl
+                       AND zbukr EQ it_data-zbukr
+                       AND lifnr EQ it_data-lifnr
+                       AND kunnr EQ it_data-kunnr
+                       AND empfg EQ it_data-empfg
+                       AND vblnr EQ it_data-vblnr.
+*------field name
+      CLEAR l_field_no_c.
+      l_field_no = l_field_no + 1.
+      l_field_no_c = l_field_no.
+      CONCATENATE 'it_output_hncb_l-col_' l_field_no_c INTO l_invoice_number_name.
+      l_field_no = l_field_no + 1.
+      l_field_no_c = l_field_no.
+      CONCATENATE 'it_output_hncb_l-col_' l_field_no_c INTO l_invoice_amount_name.
+
+*------get single invoice data
+      ASSIGN: (l_invoice_number_name) TO <fs_number>,
+              (l_invoice_amount_name) TO <fs_amount>.
+
+      IF sy-subrc NE 0.
+        EXIT.
+      ENDIF.
+
+      WRITE: it_regup-xblnr TO <fs_number>,
+             it_regup-dmbtr TO <fs_amount> CURRENCY it_data-waers_l NO-SIGN NO-GROUPING.
+
+*------chenge invoice amount format
+      l_subrc = 0.
+      WHILE l_subrc EQ 0.
+        REPLACE space WITH '0' INTO <fs_amount>.
+        l_subrc = sy-subrc.
+      ENDWHILE.
+    ENDLOOP.
+
+*---chenge amount format
+    l_subrc = 0.
+    WHILE l_subrc EQ 0.
+      REPLACE space WITH '0' INTO it_output_hncb_l-col_7.
+      l_subrc = sy-subrc.
+    ENDWHILE.
+
+    APPEND it_output_hncb_l.
+    CLEAR it_output_hncb_l.
+
+  ENDLOOP.
+
+*---download to file
+  CONCATENATE 'C:\HN' it_data-waers '.txt' INTO l_file_name.
+  CALL FUNCTION 'GUI_DOWNLOAD'
+    EXPORTING
+      filename                = l_file_name
+      codepage                = g_codepage
+    TABLES
+      data_tab                = it_output_hncb_l
+    EXCEPTIONS
+      file_write_error        = 1
+      no_batch                = 2
+      gui_refuse_filetransfer = 3
+      invalid_type            = 4
+      OTHERS                  = 5.
+  IF sy-subrc EQ 0.
+    MESSAGE s000 WITH '下載完成'.
+  ELSE.
+    MESSAGE i000 WITH '下載檔案錯誤'.
+  ENDIF.
+
+ENDFORM.                    " output_to_hncb_l
+*&---------------------------------------------------------------------*
+*&      Form  output_to_hncb
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM output_to_hncb .
+  DATA: l_address(100) TYPE c,
+        l_detail TYPE string,
+        l_dmbtr TYPE string,
+        l_file_name TYPE string.
+
+  LOOP AT it_data.
+    CLEAR: l_address,
+           l_detail,
+           l_dmbtr.
+
+    l_dmbtr = it_data-dmbtr.
+    CONCATENATE: it_data-city1_c it_data-street_c INTO l_address SEPARATED BY space.
+
+    WRITE:  it_data-stcd1_c         TO it_output_hncb-col_1 ,
+            l_address(35)           TO it_output_hncb-col_2 ,
+            l_address+35(35)        TO it_output_hncb-col_3 ,
+            l_address+70            TO it_output_hncb-col_4 ,
+            space                   TO it_output_hncb-col_5 ,
+            it_data-waers           TO it_output_hncb-col_7 ,
+            it_data-rwbtr           TO it_output_hncb-col_8
+              CURRENCY it_data-waers NO-SIGN NO-GROUPING,
+            it_data-country_v       TO it_output_hncb-col_9 ,
+            it_data-bkref_v         TO it_output_hncb-col_11,
+            '3'                     TO it_output_hncb-col_13,
+            it_data-bankn_v         TO it_output_hncb-col_14,
+            it_data-koinh_v(35)     TO it_output_hncb-col_15,
+            it_data-koinh_v+35(25)  TO it_output_hncb-col_16,
+            it_data-bankl_v         TO it_output_hncb-col_19,
+            p_etype(3)              TO it_output_hncb-col_29,
+            l_detail                TO it_output_hncb-col_30,
+            l_detail                TO it_output_hncb-col_31,
+            l_detail                TO it_output_hncb-col_32,
+            l_detail                TO it_output_hncb-col_33,
+            it_data-bankn           TO it_output_hncb-col_34,
+            it_data-waers_c         TO it_output_hncb-col_35,
+            'TWD'                   TO it_output_hncb-col_37,
+            '2'                     TO it_output_hncb-col_39.
+    CASE p_etype(3).
+      WHEN 'OUR'.
+        WRITE : it_data-bankn_our   TO it_output_hncb-col_36,
+                '1'                 TO it_output_hncb-col_40.
+      WHEN OTHERS.
+        WRITE : space               TO it_output_hncb-col_36,
+                space               TO it_output_hncb-col_40.
+    ENDCASE.
+
+*----chenge amount format
+    sy-subrc = 0.
+    WHILE sy-subrc EQ 0.
+      REPLACE space WITH '0' INTO it_output_hncb-col_8.
+    ENDWHILE.
+
+    APPEND it_output_hncb.
+    CLEAR it_output_hncb.
+  ENDLOOP.
+
+*---download to file
+  CONCATENATE 'C:\HN' it_data-waers '.txt' INTO l_file_name.
+  CALL FUNCTION 'GUI_DOWNLOAD'
+    EXPORTING
+      filename                = l_file_name
+      codepage                = g_codepage
+    TABLES
+      data_tab                = it_output_hncb
+    EXCEPTIONS
+      file_write_error        = 1
+      no_batch                = 2
+      gui_refuse_filetransfer = 3
+      invalid_type            = 4
+      OTHERS                  = 5.
+  IF sy-subrc EQ 0.
+    MESSAGE s000 WITH '下載完成'.
+  ELSE.
+    MESSAGE i000 WITH '下載檔案錯誤'.
+  ENDIF.
+
+ENDFORM.                    " output_to_hncb
+*&---------------------------------------------------------------------*
+*&      Form  output_to_citi_l
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM output_to_citi_l .
+  DATA: l_address_v(100) TYPE c,
+        l_address_c(100) TYPE c,
+        l_file_name TYPE string.
+  DATA: l_field_single TYPE string,
+        l_index_str TYPE string,
+        l_subrc LIKE syst-subrc.
+  DATA: BEGIN OF lt_output OCCURS 0,
+          data_str TYPE string,
+        END OF lt_output.
+  FIELD-SYMBOLS: <fs_field_single> TYPE ANY.
+  DATA: BEGIN OF wa_invoice,
+          col_1 TYPE c LENGTH 6 ,
+          col_2 TYPE c LENGTH 21,
+          col_3 TYPE c LENGTH 9 ,
+          col_4 TYPE c LENGTH 11,
+          col_5 TYPE c LENGTH 12,
+          col_6 TYPE c LENGTH 21,
+        END OF wa_invoice.
+
+
+  LOOP AT it_data.
+    CLEAR: l_address_v,
+           l_address_c.
+
+    CONCATENATE: it_data-city1_c it_data-street_c INTO l_address_c,
+                 it_data-city1_v it_data-street_v INTO l_address_v.
+
+    WRITE:  'VEN'               TO it_output_citi_l-col_1  ,
+            'TW'                TO it_output_citi_l-col_2  ,
+            it_data-bankn       TO it_output_citi_l-col_3  ,
+            it_data-waers       TO it_output_citi_l-col_4  ,
+            it_data-rwbtr       TO it_output_citi_l-col_5
+              CURRENCY it_data-waers NO-SIGN NO-GROUPING,
+            it_data-zaldt       TO it_output_citi_l-col_7  ,
+            it_data-name1_c     TO it_output_citi_l-col_14 ,
+            l_address_c(35)     TO it_output_citi_l-col_15 ,
+            l_address_c+35(35)  TO it_output_citi_l-col_16 ,
+            l_address_c+70      TO it_output_citi_l-col_17 ,
+            it_data-name1_v     TO it_output_citi_l-col_20 ,
+            l_address_v(35)     TO it_output_citi_l-col_21 ,
+            l_address_v+35(35)  TO it_output_citi_l-col_22 ,
+            l_address_v+70      TO it_output_citi_l-col_23 ,
+            it_data-bankn_v     TO it_output_citi_l-col_25 ,
+            it_data-bankl_v     TO it_output_citi_l-col_27 ,
+            space               TO it_output_citi_l-col_57 ,
+            it_data-name1_v     TO it_output_citi_l-col_71 ,
+            'FAX'               TO it_output_citi_l-col_72 ,
+            it_data-tlfxs_v     TO it_output_citi_l-col_73 ,
+            it_data-tlfns_v     TO it_output_citi_l-col_75 ,
+            it_data-intad_v     TO it_output_citi_l-col_76 .
+
+*------add separate and concatenate all field
+    l_subrc = 0.
+    WHILE l_subrc EQ 0.
+      CLEAR: l_index_str,
+             l_field_single.
+
+      l_index_str = sy-index.
+      CONCATENATE 'it_output_citi_l-col_' l_index_str INTO l_field_single.
+      ASSIGN (l_field_single) TO <fs_field_single>.
+
+      IF sy-subrc NE 0.
+        l_subrc = sy-subrc.
+        CONTINUE.
+      ENDIF.
+      CONCATENATE lt_output-data_str '@' <fs_field_single> INTO lt_output-data_str.
+    ENDWHILE.
+
+*------output data
+    lt_output-data_str = lt_output-data_str+1.
+    APPEND lt_output.
+    CLEAR lt_output.
+
+*------invoice data header
+    lt_output-data_str = 'INV@****************************************************************************'.
+    APPEND lt_output.
+
+    CLEAR wa_invoice.
+    lt_output-data_str = 'INV@* 匯款淨額合計:'.
+    WRITE : it_data-rbetr TO wa_invoice-col_5  CURRENCY it_data-waers_l NO-SIGN RIGHT-JUSTIFIED.
+    CONCATENATE lt_output-data_str ' ' wa_invoice-col_5 INTO lt_output-data_str.
+    APPEND lt_output.
+
+    lt_output-data_str = 'INV@* 匯款金額給付明細如下:'.
+    APPEND lt_output.
+
+    lt_output-data_str = 'INV@* 發票號碼             發票日期  發票金額   實付金額    已付金額'.
+    APPEND lt_output.
+
+    CLEAR wa_invoice.
+    WRITE: 'INV@* '                 TO wa_invoice-col_1,
+           '==================== '  TO wa_invoice-col_2,
+           '========='              TO wa_invoice-col_3,
+           ' =========='            TO wa_invoice-col_4,
+           ' ==========='           TO wa_invoice-col_5,
+           ' ===================='  TO wa_invoice-col_6.
+    lt_output-data_str = wa_invoice.
+    APPEND lt_output.
+
+*------invoice data body
+    LOOP AT it_regup WHERE laufd EQ it_data-laufd
+                       AND laufi EQ it_data-laufi
+                       AND xvorl EQ it_data-xvorl
+                       AND zbukr EQ it_data-zbukr
+                       AND lifnr EQ it_data-lifnr
+                       AND kunnr EQ it_data-kunnr
+                       AND empfg EQ it_data-empfg
+                       AND vblnr EQ it_data-vblnr.
+      CLEAR wa_invoice.
+
+      WRITE: 'INV@* '            TO wa_invoice-col_1,
+             it_regup-xblnr      TO wa_invoice-col_2,
+             it_regup-budat+2(2) TO wa_invoice-col_3(2),
+             '/'                 TO wa_invoice-col_3+2(1),
+             it_regup-budat+4(2) TO wa_invoice-col_3+3(2),
+             '/'                 TO wa_invoice-col_3+5(1),
+             it_regup-budat+6(2) TO wa_invoice-col_3+6(2),
+             it_regup-dmbtr      TO wa_invoice-col_4 CURRENCY it_data-waers_l NO-SIGN RIGHT-JUSTIFIED,
+             it_regup-dmbtr      TO wa_invoice-col_5 CURRENCY it_data-waers_l NO-SIGN RIGHT-JUSTIFIED,
+             '0'                 TO wa_invoice-col_6 RIGHT-JUSTIFIED.
+
+      lt_output-data_str = wa_invoice.
+      APPEND lt_output.
+    ENDLOOP.
+
+*------invoice data footer
+    lt_output-data_str = 'INV@* 備註:'.
+    APPEND lt_output.
+
+    lt_output-data_str = 'INV@* 1.如有更改匯款資料請務必通知本公司'.
+    APPEND lt_output.
+
+    lt_output-data_str = 'INV@* 2.單一發票金額可能因單據到期日不同而分多次給付'.
+    APPEND lt_output.
+
+    lt_output-data_str = 'INV@* 3.本公司付款日為每月12及28日'.
+    APPEND lt_output.
+
+    lt_output-data_str = 'INV@****************************************************************************'.
+    APPEND lt_output.
+    CLEAR: lt_output.
+
+    CLEAR: it_output_citi_l.
+  ENDLOOP.
+
+*---download to file
+  CONCATENATE 'C:\CI' it_data-waers '.txt' INTO l_file_name.
+  CALL FUNCTION 'GUI_DOWNLOAD'
+    EXPORTING
+      filename                = l_file_name
+      codepage                = g_codepage
+    TABLES
+      data_tab                = lt_output
+    EXCEPTIONS
+      file_write_error        = 1
+      no_batch                = 2
+      gui_refuse_filetransfer = 3
+      invalid_type            = 4
+      OTHERS                  = 5.
+  IF sy-subrc EQ 0.
+    MESSAGE s000 WITH '下載完成'.
+  ELSE.
+    MESSAGE i000 WITH '下載檔案錯誤'.
+  ENDIF.
+
+ENDFORM.                    " output_to_citi_l
+*&---------------------------------------------------------------------*
+*&      Form  output_to_citi
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM output_to_citi .
+  DATA: l_address_v(100) TYPE c,
+        l_address_c(100) TYPE c,
+        l_bkref TYPE string,
+        l_file_name TYPE string.
+  DATA: l_field_single TYPE string,
+        l_index_str TYPE string,
+        l_subrc LIKE syst-subrc.
+  DATA: BEGIN OF lt_output OCCURS 0,
+          data_str TYPE string,
+        END OF lt_output.
+  FIELD-SYMBOLS: <fs_field_single> TYPE ANY.
+
+  LOOP AT it_data.
+    CLEAR: l_address_v,
+           l_address_c,
+           l_bkref.
+
+    CONCATENATE: it_data-city1_c it_data-street_c INTO l_address_c SEPARATED BY space,
+                 it_data-city1_v it_data-street_v INTO l_address_v SEPARATED BY space,
+                 '/TWNREG/34' it_data-bkref_v(4) INTO l_bkref.
+
+    WRITE:  'EFT'               TO it_output_citi-col_1  ,
+            'TW'                TO it_output_citi-col_2  ,
+            it_data-bankn       TO it_output_citi-col_3  ,
+            it_data-waers       TO it_output_citi-col_4  ,
+            it_data-rwbtr       TO it_output_citi-col_5
+              CURRENCY it_data-waers NO-SIGN NO-GROUPING ,
+            it_data-zaldt       TO it_output_citi-col_7  ,
+            it_data-name1_c     TO it_output_citi-col_14 ,
+            l_address_c(35)     TO it_output_citi-col_15 ,
+            l_address_c+35(35)  TO it_output_citi-col_16 ,
+            l_address_c+70      TO it_output_citi-col_17 ,
+            it_data-name1_v     TO it_output_citi-col_20 ,
+            l_address_v(35)     TO it_output_citi-col_21 ,
+            l_address_v+35(35)  TO it_output_citi-col_22 ,
+            l_address_v+70      TO it_output_citi-col_23 ,
+            it_data-bankn_v     TO it_output_citi-col_25 ,
+            it_data-bankl_v     TO it_output_citi-col_27 ,
+		'IS'                TO it_output_citi-col_31 ,
+		'Not a Bank'        TO it_output_citi-col_40 ,
+		l_bkref             TO it_output_citi-col_41 ,
+            'N'                 TO it_output_citi-col_57 ,
+		p_etype             TO it_output_citi-col_58 ,
+		p_bankn             TO it_output_citi-col_59 ,
+            it_data-name1_v     TO it_output_citi-col_71 ,
+            'MAIL'              TO it_output_citi-col_72 ,
+            it_data-tlfxs_v     TO it_output_citi-col_73 ,
+            it_data-tlfns_v     TO it_output_citi-col_75 ,
+            it_data-intad_v     TO it_output_citi-col_76 .
+
+*------add separate and concatenate all field
+    l_subrc = 0.
+    WHILE l_subrc EQ 0.
+      CLEAR: l_index_str,
+             l_field_single.
+
+      l_index_str = sy-index.
+      CONCATENATE 'it_output_citi-col_' l_index_str INTO l_field_single.
+      ASSIGN (l_field_single) TO <fs_field_single>.
+
+      IF sy-subrc NE 0.
+        l_subrc = sy-subrc.
+        CONTINUE.
+      ENDIF.
+      CONCATENATE lt_output-data_str '@' <fs_field_single> INTO lt_output-data_str.
+    ENDWHILE.
+
+*------output data
+    lt_output-data_str = lt_output-data_str+1.
+    APPEND lt_output.
+    CLEAR: lt_output,
+           it_output_citi.
+
+  ENDLOOP.
+
+*---download to file
+  CONCATENATE 'C:\CI' it_data-waers '.txt' INTO l_file_name.
+  CALL FUNCTION 'GUI_DOWNLOAD'
+    EXPORTING
+      filename                = l_file_name
+      codepage                = g_codepage
+    TABLES
+      data_tab                = lt_output
+    EXCEPTIONS
+      file_write_error        = 1
+      no_batch                = 2
+      gui_refuse_filetransfer = 3
+      invalid_type            = 4
+      OTHERS                  = 5.
+  IF sy-subrc EQ 0.
+    MESSAGE s000 WITH '下載完成'.
+  ELSE.
+    MESSAGE i000 WITH '下載檔案錯誤'.
+  ENDIF.
+
+ENDFORM.                    " output_to_citi
+*&---------------------------------------------------------------------*
+*&      Form  write_message
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM write_message .
+  LOOP AT it_output_message.
+    WRITE :/ it_output_message-msg_texts.
+  ENDLOOP.
+ENDFORM.                    " write_message
+*&---------------------------------------------------------------------*
+*&      Form  write_top_of_page
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM write_top_of_page .
+  CALL FUNCTION 'ZAVMFI_REPORT_TITLE'
+    EXPORTING
+      repid = sy-cprog
+      linsz = sy-linsz
+      bukrs = it_data-zbukr.
+
+  WRITE :/ '錯誤訊息'.
+  ULINE.
+ENDFORM.                    " write_top_of_page
+*&---------------------------------------------------------------------*
+*&      Form  get_vendor_bank_data
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM get_vendor_bank_data .
+  DATA: l_tabix LIKE syst-tabix,
+        l_index TYPE i.
+  DATA: BEGIN OF lt_lfbk OCCURS 0,
+          bankl LIKE lfbk-bankl,
+          bankn LIKE lfbk-bankn,
+          bkref LIKE lfbk-bkref,
+          koinh LIKE lfbk-koinh,
+        END OF lt_lfbk.
+
+*---check internal table
+  IF it_data[] IS INITIAL.
+    EXIT.
+  ENDIF.
+
+
+  LOOP AT it_data.
+    CLEAR: l_tabix.
+    CLEAR: lt_lfbk,
+           lt_lfbk[].
+
+    l_tabix = sy-tabix.
+*------select lfbk
+    SELECT bankl bankn bkref koinh
+      INTO CORRESPONDING FIELDS OF TABLE lt_lfbk
+      FROM lfbk
+      WHERE lifnr EQ it_data-lifnr
+        AND bvtyp EQ it_data-waers.
+
+*------check bank account is exits
+    IF sy-subrc NE 0.
+      CONCATENATE '供應商 '
+                  it_data-lifnr
+                  ' - '
+                  it_data-waers
+                  ' 幣別帳戶不存在' INTO it_output_message-msg_texts.
+      APPEND it_output_message.
+    ENDIF.
+
+    l_index = 0.
+    LOOP AT lt_lfbk.
+      l_index = l_index + 1.
+      IF l_index EQ 1.
+        it_data-bankl_v = lt_lfbk-bankl.
+        it_data-bankn_v = lt_lfbk-bankn.
+        it_data-bkref_v = lt_lfbk-bkref.
+        it_data-koinh_v = lt_lfbk-koinh.
+      ENDIF.
+*------check bank accounts have the same currency
+      IF l_index EQ 2.
+        CONCATENATE '供應商 '
+                    it_data-lifnr
+                    ' - '
+                    it_data-waers
+                    ' 幣別帳戶重複' INTO it_output_message-msg_texts.
+        APPEND it_output_message.
+      ENDIF.
+    ENDLOOP.
+
+    MODIFY it_data INDEX l_tabix.
+  ENDLOOP.
+
+  IF NOT it_output_message[] IS INITIAL.
+    STOP.
+  ENDIF.
+
+ENDFORM.                    " get_vendor_bank_data
+*&---------------------------------------------------------------------*
+*&      Form  get_global_data
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM get_global_data .
+  DATA: l_langu TYPE t001-spras,
+        l_frontend_codepage LIKE tcp00-cpcodepage.
+
+  l_langu = 'ZF'.
+
+*---get gui_download codepage
+  CALL FUNCTION 'NLS_GET_FRONTEND_CP'
+    EXPORTING
+      langu                 = l_langu
+    IMPORTING
+      frontend_codepage     = l_frontend_codepage
+    EXCEPTIONS
+      illegal_syst_codepage = 1
+      no_frontend_cp_found  = 2
+      internal_or_db_error  = 3
+      OTHERS                = 4.
+  IF sy-subrc <> 0.
+    g_codepage = '8300'.
+  ELSE.
+    g_codepage = l_frontend_codepage.
+  ENDIF.
+
+ENDFORM.                    " get_global_data
+*&---------------------------------------------------------------------*
+*&      Form  get_invoice
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*  -->  p1        text
+*  <--  p2        text
+*----------------------------------------------------------------------*
+FORM get_invoice .
+  DATA: BEGIN OF lt_bseg OCCURS 0,
+          bukrs LIKE bseg-bukrs,
+          belnr LIKE bseg-belnr,
+          gjahr LIKE bseg-gjahr,
+          buzei LIKE bseg-buzei,
+          zuonr LIKE bseg-zuonr,
+        END OF lt_bseg.
+  DATA: l_tabix LIKE syst-tabix,
+        l_index TYPE i.
+
+*---select regup
+  SELECT *
+    INTO CORRESPONDING FIELDS OF TABLE it_regup
+    FROM regup
+    FOR ALL ENTRIES IN it_data
+    WHERE laufd EQ it_data-laufd
+      AND laufi EQ it_data-laufi
+      AND xvorl EQ it_data-xvorl
+      AND zbukr EQ it_data-zbukr
+      AND lifnr EQ it_data-lifnr
+      AND kunnr EQ it_data-kunnr
+      AND empfg EQ it_data-empfg
+      AND vblnr EQ it_data-vblnr.
+
+  IF sy-subrc NE 0.
+    EXIT.
+  ENDIF.
+
+*---select bseg
+  SELECT *
+    INTO CORRESPONDING FIELDS OF TABLE lt_bseg
+    FROM bseg
+    FOR ALL ENTRIES IN it_regup
+    WHERE bukrs EQ it_regup-bukrs
+      AND belnr EQ it_regup-belnr
+      AND gjahr EQ it_regup-gjahr
+      AND shkzg EQ 'S'
+      AND hkont EQ '0012810101'.
+
+*---get invoice number
+  LOOP AT it_regup.
+    CLEAR l_tabix.
+    l_tabix = sy-tabix.
+*------check bseg items
+    l_index = 0.
+    LOOP AT lt_bseg WHERE bukrs EQ it_regup-bukrs
+                      AND belnr EQ it_regup-belnr
+                      AND gjahr EQ it_regup-gjahr.
+      l_index = l_index + 1.
+      IF l_index EQ 1.
+*------check bkpf
+        SELECT SINGLE xblnr
+          INTO it_regup-xblnr
+          FROM bkpf
+          WHERE bukrs EQ lt_bseg-bukrs
+            AND belnr EQ lt_bseg-belnr
+            AND gjahr EQ lt_bseg-gjahr.
+        CONTINUE.
+      ELSE.
+        it_regup-xblnr = lt_bseg-zuonr.
+      ENDIF.
+    ENDLOOP.
+
+    MODIFY it_regup INDEX l_tabix TRANSPORTING xblnr.
+    CLEAR it_regup.
+  ENDLOOP.
+
+ENDFORM.                    " get_invoice
+*&---------------------------------------------------------------------*
+*&      Form  f4_value_list
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+*      <--P_P_ETYPE  text
+*----------------------------------------------------------------------*
+FORM f4_value_list  CHANGING f_back_value.
+  DATA: BEGIN OF lt_f4_value OCCURS 0,
+          etype(5) TYPE c,
+          text(20) TYPE c,
+        END OF lt_f4_value.
+  DATA: l_choise LIKE syst-tabix.
+
+*---append list to show
+  lt_f4_value-etype = 'BEN'.
+  lt_f4_value-text = text-t02.
+  APPEND lt_f4_value.
+
+  lt_f4_value-etype = 'SHA'.
+  lt_f4_value-text = text-t06.
+  APPEND lt_f4_value.
+
+  lt_f4_value-etype = 'SHR'.
+  lt_f4_value-text = text-t03.
+  APPEND lt_f4_value.
+
+  lt_f4_value-etype = 'OUR'.
+  lt_f4_value-text = text-t04.
+  APPEND lt_f4_value.
+
+
+  CALL FUNCTION 'POPUP_WITH_TABLE_DISPLAY'
+    EXPORTING
+      endpos_col   = 25
+      endpos_row   = 5
+      startpos_col = 1
+      startpos_row = 1
+      titletext    = text-t01
+    IMPORTING
+      choise       = l_choise
+    TABLES
+      valuetab     = lt_f4_value
+    EXCEPTIONS
+      break_off    = 1
+      OTHERS       = 2.
+
+  IF sy-subrc EQ 0.
+*---get and return selected value
+    READ TABLE lt_f4_value INDEX l_choise.
+    f_back_value = lt_f4_value-etype.
+  ENDIF.
+
+ENDFORM.                    " f4_value_list

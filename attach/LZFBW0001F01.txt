@@ -1,0 +1,327 @@
+*----------------------------------------------------------------------*
+***INCLUDE LZFBW0001F01 .
+*----------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*&      Form  get_parent_setging
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM get_parent_setting TABLES ft_reference STRUCTURE cw_reference_range
+                               ft_tag       STRUCTURE cw_tag_range
+                               ft_value     STRUCTURE cw_reference_range
+                        USING  fw_node      STRUCTURE snodetext
+                        CHANGING fo_message.
+
+  DATA: lw_node    LIKE snodetext,
+        lt_reference
+                   LIKE cw_reference_range OCCURS 0 WITH HEADER LINE,
+        lt_tag     LIKE cw_tag_range       OCCURS 0 WITH HEADER LINE,
+        lt_value   LIKE cw_reference_range OCCURS 0 WITH HEADER LINE,
+        lt_reference_parent
+                   LIKE cw_reference_range OCCURS 0 WITH HEADER LINE,
+        lt_tag_parent
+                   LIKE cw_tag_range       OCCURS 0 WITH HEADER LINE,
+        lt_value_parent
+                   LIKE cw_reference_range OCCURS 0 WITH HEADER LINE,
+
+        l_sum      LIKE rfposinf-sum,
+        l_tot      LIKE rfposinf-tot,
+        l_sign     LIKE rfposinf-sign.
+
+  CLEAR: lt_reference, lt_reference[],
+         lt_value, lt_value[],
+         lt_reference_parent, lt_reference_parent[],
+         lt_tag, lt_tag[],
+         lt_tag_parent, lt_tag_parent[],
+         lt_value_parent, lt_value_parent[],
+         lw_node, l_sum, l_tot, l_sign.
+
+*-IF all setting have be got then exit
+  IF NOT ft_reference[] IS INITIAL AND
+     NOT ft_tag[]       IS INITIAL AND
+     NOT ft_value[]     IS INITIAL.
+    EXIT.
+  ENDIF.
+
+*-Get this node setting
+  PERFORM get_this_setting TABLES
+*  lt_sbewart
+*                                  lt_bewar
+                                  lt_reference
+                                  lt_tag
+                                  lt_value
+                           USING  fw_node
+                        CHANGING  l_sum
+                                  l_tot
+                                  l_sign
+                                  fo_message.
+*-Get Parent node
+  READ TABLE it_node_st INTO lw_node WITH KEY id = fw_node-parent.
+
+*-Parent exist, get Parent Node setting
+  IF sy-subrc EQ 0.
+    PERFORM get_parent_setting TABLES lt_reference_parent
+                                      lt_tag_parent
+                                      lt_value_parent
+                               USING  lw_node
+                               CHANGING fo_message.
+
+*---If This node data exist, get This node data
+    IF lt_reference[] IS INITIAL.
+      lt_reference[] = lt_reference_parent[].
+    ENDIF.
+
+    IF lt_tag[] IS INITIAL.
+      lt_tag[] = lt_tag_parent[].
+    ENDIF.
+
+  ENDIF.
+
+*-Parent not exist, return data
+  IF ft_reference[] IS INITIAL.
+    ft_reference[] = lt_reference[].
+  ENDIF.
+
+  IF ft_tag[] IS INITIAL.
+    ft_tag[] = lt_tag[].
+  ENDIF.
+
+ENDFORM.                    " get_parent_setging
+*&---------------------------------------------------------------------*
+*&      Form  get_this_setting
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM get_this_setting TABLES   ft_reference STRUCTURE cw_reference_range
+                               ft_tag       STRUCTURE cw_tag_range
+                               ft_value     STRUCTURE cw_reference_range
+                      USING    fw_node      STRUCTURE snodetext
+                      CHANGING fo_sum
+                               fo_tot
+                               fo_sign
+                               fo_message.
+*-Data define
+  TYPES: BEGIN OF fibs_glac_id,
+           ktopl LIKE ska1-ktopl,
+           saknr LIKE ska1-saknr,
+         END OF fibs_glac_id.
+  TYPES: BEGIN OF fibs_bs_node_id,
+           type TYPE c,
+           pos_id TYPE i,
+           acct_id TYPE i,
+           glac_id TYPE fibs_glac_id,
+           faint_id TYPE i,
+           farea_id LIKE tfkb-fkber,
+         END OF fibs_bs_node_id.
+  FIELD-SYMBOLS: <hide> TYPE fibs_bs_node_id.
+  DATA: BEGIN OF hide  ,
+          align TYPE i   ,    "<<UNICODE Alignment
+          hide  LIKE snodetext-hide,
+        END  OF hide  .
+  DATA: fibs_bs_node_tab TYPE fibs_bs_node_id .
+  DATA: lw_info LIKE rfposinf.
+  DATA: l_tag TYPE string,
+        l_setting_str TYPE string,
+        l_other_tag TYPE string.
+
+  CLEAR: ft_reference, ft_reference[],
+         ft_value, ft_value[],
+         fo_sum, fo_tot, fo_sign, fo_message,
+         hide, fibs_bs_node_tab,
+         lw_info.
+
+*-Call standard funciton (Copy from RFGSBSTR)
+  hide-hide = fw_node-hide.
+  ASSIGN hide-hide TO <hide> CASTING.
+  fibs_bs_node_tab = <hide>.
+
+  CALL FUNCTION 'FI_BS_POS_GET_INFO'
+       EXPORTING
+            node_id       = fibs_bs_node_tab
+       IMPORTING
+            info          = lw_info
+       EXCEPTIONS
+            wrong_type    = 1
+            pos_not_found = 2
+            OTHERS        = 3.
+
+  IF sy-subrc NE 0.
+    EXIT.
+  ENDIF.
+
+*-取得 Text 設定的巨集
+  DEFINE get_text_setting.
+    clear: l_tag, l_setting_str, l_other_tag.
+
+    l_other_tag = &1.
+
+    condense &1  no-gaps.
+    translate &1 to upper case.
+
+    split &1 at '-' into l_tag l_setting_str.
+
+    if  l_tag eq 'REF'.
+      perform get_reference tables ft_reference
+                             using  l_setting_str.
+
+    elseif l_tag eq 'VAL'.
+      perform get_value tables ft_value
+                              using  l_setting_str.
+    else.
+      ft_tag-tag = l_other_tag.
+      append ft_tag.
+    endif.
+  END-OF-DEFINITION.
+
+*-Text
+  get_text_setting lw_info-beg1.
+  get_text_setting lw_info-beg2.
+  get_text_setting lw_info-beg3.
+  get_text_setting lw_info-beg4.
+  get_text_setting lw_info-end1.
+  get_text_setting lw_info-end2.
+  get_text_setting lw_info-end3.
+  get_text_setting lw_info-end4.
+  get_text_setting lw_info-tot1.
+  get_text_setting lw_info-tot2.
+  get_text_setting lw_info-tot3.
+  get_text_setting lw_info-tot4.
+
+*-All flag
+  fo_sum  = lw_info-sum.
+  fo_tot  = lw_info-tot.
+  fo_sign = lw_info-sign.
+
+ENDFORM.                    " get_this_setting
+*&---------------------------------------------------------------------*
+*&      Form  get_child_setting
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM get_child_setting TABLES ft_hkont STRUCTURE cw_hkont_range
+                       USING  fw_node  STRUCTURE snodetext.
+  DATA: lw_node LIKE it_node_st.
+
+  CLEAR: lw_node,
+         ft_hkont, ft_hkont[].
+
+*-Get Child node
+  READ TABLE it_node_st INTO lw_node WITH KEY id = fw_node-child.
+
+*-Child Node exist, get all Next node data & Return
+  IF sy-subrc EQ 0.
+    CASE lw_node-type.
+*-----G/L account
+      WHEN 'A'.
+        PERFORM get_next_setting TABLES ft_hkont
+                                 USING  lw_node.
+
+      WHEN OTHERS.
+        EXIT.
+    ENDCASE.
+  ENDIF.
+
+ENDFORM.                    " get_child_setting
+*&---------------------------------------------------------------------*
+*&      Form  get_next_setting
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM get_next_setting TABLES ft_hkont STRUCTURE cw_hkont_range
+                      USING  fw_node  STRUCTURE snodetext.
+  DATA: lt_hkont LIKE cw_hkont_range OCCURS 0 WITH HEADER LINE,
+        lw_node  LIKE it_node_st.
+
+  CLEAR: lw_node,
+         lt_hkont, lt_hkont[].
+
+*-Put data to local ITB
+  lt_hkont[] = ft_hkont[].
+  CLEAR: ft_hkont, ft_hkont[].
+
+*-Get this node data
+  CASE fw_node-type.
+*---Account setting
+    WHEN 'A'.
+*-----G/L account
+      IF fw_node-name+4(10) EQ fw_node-name+17(10).
+        MOVE: 'I'                 TO lt_hkont-sign,
+              'EQ'                TO lt_hkont-option,
+              fw_node-name+4(10)  TO lt_hkont-low.
+      ELSE.
+        MOVE: 'IBT'               TO lt_hkont(3),
+              fw_node-name+4(10)  TO lt_hkont-low,
+              fw_node-name+17(10) TO lt_hkont-high.
+      ENDIF.
+*-----Credit/Debit flag
+      SPLIT fw_node-text AT '|' INTO lt_hkont-debit lt_hkont-credit.
+
+*-----Chart of account
+      lt_hkont-ktopl = fw_node-name(4).
+
+      APPEND lt_hkont.
+
+    WHEN OTHERS.
+  ENDCASE.
+
+*-Get Next node
+  READ TABLE it_node_st INTO lw_node WITH KEY id = fw_node-next.
+*-Next node exist, get Next node data
+  IF sy-subrc EQ 0 AND NOT fw_node-next IS INITIAL.
+    PERFORM get_next_setting TABLES lt_hkont
+                             USING  lw_node.
+  ENDIF.
+
+*---Put local ITB to return ITB & Exit
+  ft_hkont[] = lt_hkont[].
+
+ENDFORM.                    " get_next_setting
+*&---------------------------------------------------------------------*
+*&      Form  get_reference
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM get_reference  TABLES ft_reference STRUCTURE cw_reference_range
+                    USING  fi_text.
+
+  DATA: BEGIN OF lt_text OCCURS 0,
+          text LIKE rfposinf-text,
+        END OF lt_text.
+
+  CLEAR: lt_text, lt_text[].
+
+  SPLIT fi_text AT ',' INTO TABLE lt_text.
+
+  LOOP AT lt_text.
+    CLEAR ft_reference.
+    ft_reference-sign   = 'I'.
+    ft_reference-option = 'EQ'.
+    ft_reference-low    = lt_text-text.
+    APPEND ft_reference.
+  ENDLOOP.
+
+ENDFORM.                    " get_reference
+*&---------------------------------------------------------------------*
+*&      Form  get_value
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM get_value TABLES ft_value STRUCTURE cw_reference_range
+               USING  fi_text.
+  DATA: BEGIN OF lt_text OCCURS 0,
+          text LIKE rfposinf-text,
+        END OF lt_text.
+
+  CLEAR: lt_text, lt_text[].
+
+  SPLIT fi_text AT ',' INTO TABLE lt_text.
+
+  LOOP AT lt_text.
+    CLEAR ft_value.
+    ft_value-sign   = 'I'.
+    ft_value-option = 'EQ'.
+    ft_value-low    = lt_text-text.
+    APPEND ft_value.
+  ENDLOOP.
+
+ENDFORM.                                                    " get_value
