@@ -26,7 +26,6 @@ This is a wiki for my notes.
  * [[BCS]]
  * [[BO]]
  * [[BPC]]
- * [[KPI]]
 
 # Program
  * [[ABAP]]
