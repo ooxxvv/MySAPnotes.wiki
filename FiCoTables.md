@@ -6,7 +6,7 @@
  * FI CO 模組各主要 Table 的關係
 
 ## Master Data
-![FICO_Master](attach\FICO_Master.gif)
+![FICO_Master](attach/FICO_Master.gif)
 [[Image(MasterData.gif)]]
 
 
