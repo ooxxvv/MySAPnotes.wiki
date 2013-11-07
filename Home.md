@@ -34,16 +34,3 @@ This is a wiki for my notes.
 
 # Others
  * [[Misc]]
-
-
-# Tags
-  * [[tagDataIndex]]
-  * [[tagFunction]]
-  * [[tagKeyWord]]
-  * [[tagSourceCode]]
-  * [[tagTcode]]
-  * [[tagTable]]
-
- = System Page =
- * [[OldWikiStart]]
- * [[PageTemplates]]
