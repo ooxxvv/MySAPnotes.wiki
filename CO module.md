@@ -1,7 +1,3 @@
-<!-- Version: 10 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-
 # CO module
  * 和 [[CO]] 相關的訊息
  * 各主要 Table 的關係 => [[FiCoTables]]
@@ -118,16 +114,3 @@
 
 ### Function
  * [[BAPI_ACC_ACTIVITY_ALLOC_POST]] => 輸入 Activity 到工單 ([[KB21N]] 的功能)
-
-
-
-
-
-
-
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]
- * [[wiki:tagDataIndex]]

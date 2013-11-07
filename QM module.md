@@ -1,7 +1,3 @@
-<!-- Version: 6 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-
 # QM module
  * [[QM]] => Quality Management => 品質管理
 
@@ -35,9 +31,3 @@
  * [[QS23]] => 更改檢驗項目 Inspection Characteristics 
  * [[QP02]] => 更改要檢驗的項目 (by Material & Plant)
 
-
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]

@@ -1,6 +1,3 @@
-Welcome to the MySAPnotes wiki!
-This is a wiki for my notes.
-
 # Modules
  * [[All Module]] => 跨模組的資料。
  * [[Master Data]] => 各主檔資料。
@@ -26,7 +23,6 @@ This is a wiki for my notes.
  * [[BCS]]
  * [[BO]]
  * [[BPC]]
- * [[KPI]]
 
 # Program
  * [[ABAP]]
