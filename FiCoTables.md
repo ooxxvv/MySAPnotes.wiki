@@ -6,6 +6,7 @@
  * FI CO 模組各主要 Table 的關係
 
 ## Master Data
+![FICO_Master](attach\FICO_Master.gif)
 [[Image(MasterData.gif)]]
 
 
@@ -106,8 +107,3 @@
 || [[VTIFHAZU]] || Underlying transaction status table ||
 || [[VTIOF]] || Options Additional Data ||
 || [[VWPANLA]] || Asset master for securities ||
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]
