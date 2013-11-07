@@ -1,30 +1,19 @@
-<!-- Version: 7 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-
-# FI CO Tables
  * FI CO 模組各主要 Table 的關係
 
 ## Master Data
 ![FICO_Master](attach/FICO_Master.gif)
-[[Image(MasterData.gif)]]
-
 
 ## Finance Tables
-[[Image(FinanceTables.gif)]]
+![FICO_Transaction](attach/FICO_Transaction.gif)
+
 ## Accounts Payable
-[[Image(AccountsPayable.gif)]]
+![FICO_AP](attach/FICO_AP.gif)
 
 ## Accounts Receivable
-[[Image(AccountsReceivable.gif)]]
+![FICO_AR](attach/FICO_AR.gif)
 
 ## Controlling & Special Purpose Ledger
-
-
-
-
-[[Image(Controlling_SpecialPurposeLedger.gif)]]
-
+![FICO_Special](attach/FICO_Special.gif)
 
 # 有出現在圖中的 Table
 || [[AGKO]] || Cleared Accounts ||
