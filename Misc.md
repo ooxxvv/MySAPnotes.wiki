@@ -1,7 +1,3 @@
-<!-- Version: 2 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-
 # Misc
  * 未歸類的資料
 
@@ -81,14 +77,3 @@
  * TPM/全面生產管理Total Production Management
  * TQC/全面品質管制 (Total Quality Control)
  * TQM/全面品質管理 (Total Quality Management)
-
-
-
-
-
-
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]
