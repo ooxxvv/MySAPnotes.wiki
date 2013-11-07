@@ -1,5 +1,4 @@
-# CALCULATE_DATE
- * 計算日期
+ * CALCULATE_DATE => 計算日期
 
 ## EXPORTING
  * DAYS => 要加減的天數
