@@ -1,9 +1,3 @@
-<!-- Version: 25 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-{{{#!comment -------------------- 以上的部份是固定的，不要變動 -----
----------------------------------------- 在建立連結時，請標明連結的頁面類型，例如：[[wiki:WikiStart]]，而不要只用 [[WikiStart]] -----
-}}}
 # BASIS
  * 系統設定相關的 Tcode
  * [[STMS]] => 傳送 Package (Request)
@@ -130,10 +124,3 @@ UPDATE USR02 CLIENT SPECIFIED.
  * Test JDBC connection => http://<host>:<port>/TestJDBC_Web/TestJDBCPage.jsp
 ## 沒時間仔細看的資料 (NotYet)
  * 請見 => [[NotYet]]
-
-
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]
