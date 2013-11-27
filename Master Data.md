@@ -1,4 +1,3 @@
-# Master Data
  * 用來放置各種主檔的相關資訊
  * SAP 系統中共分為三種類型資料
   * Master Data => 主檔
