@@ -24,7 +24,6 @@
  * Function
   * [[FMR3_GET_LOCAL_CURRENCY]] => 取得公司的 local currency
 
-
 ### Table
  * [[T001]] => Company code 的基本資料
  * [[T001A]] => Company code 其他的 Local currency 設定
@@ -35,14 +34,15 @@
 
 ### Tcode
  * [[OBY6]] => 公司代碼的基本主檔
+
 ## 客戶 (Customer)
 ### 各模組所需的資料
  * [[FI module]] 所需的資料是 [[Company Code]] Level，包括調節帳戶，付款條件。
  * [[SD module]] 所需的資料是以 [[Sales Organization]]，[[Distribution Channel]]，[[Division]] 所組合而成的 Key 來分別。
 
-
 ### Tcode
  * [[XD02]]
+
 ## 工廠 (Plant)
 ### Tcode
   * [[EC02]] => 一般情況下，如果想通過 Copy 的方式建立一個新的 Plant ， 可用 EC02 進行，大多數 Plant 相關的配置信息會同時被拷貝。
@@ -105,11 +105,12 @@ ENDFORM.                    " CHECK_COMPANY_PLANT
  * [[FI module]] => Company Level 
  * [[MM module]] => Purchasing Organization Level
 
-
 ### Table
   * [[LFM2]] => Vendor 主檔 (Plant & Vendor Subrange Level)
+
 ## 物料 (Material)
  * 請見 [[MM module]] => Material
+
 ## 會計科目 (GL Account)
  * [[Chart of Accounts]] => 會計科目表。
 
@@ -138,6 +139,7 @@ ENDFORM.                    " CHECK_COMPANY_PLANT
 ### Function
   * [[GET_CURRENT_YEAR]] => 取得所指定公司目前及上一期的會計年度
   * [[DATE_TO_PERIOD_CONVERT]] => 取得所指定日期的會計年度及月份
+
 ## 銀行 (Bank)
  * SAP 的 Bank 分為兩種：
   * [[House Banks]] => 公司自有資金的銀行帳戶。
@@ -145,18 +147,23 @@ ENDFORM.                    " CHECK_COMPANY_PLANT
 
 ### Tcode
   * [[FI02]] => 銀行主檔
+
 ## 成本中心 (Cost Center)
 ### Table
-    * [[CSKS]] => Cost Center Master Data
+ * [[CSKS]] => Cost Center Master Data
+
 ## 夥伴 (Partner)
  * [[BP]] => Business Partner
+
 ## 利潤中心 (Profit Center)
 ### Table
   * [[CEPC]] => Profit Center Master Data Table
   * [[CEPCT]] => Texts for Profit Center Master Data
+
 ## 物料需求計畫 (MRP)
 ### Table
   * [[MDLV]] => MRP 設定
+
 ## 員工
 ### TABLE
  * [[PA0001]] => HR 主檔
