@@ -46,7 +46,6 @@ DATA: BEGIN OF ivbap OCCURS 0,
         matkl       LIKE vbap-matkl,
         justforcolor(4) TYPE c,  "用來儲存這項資料在 ALV 中的底色
    END OF ivbap.
-
 LOOP AT ivbap.
   IF sy-tabix EQ 10.
 *---設定底色
@@ -54,7 +53,6 @@ LOOP AT ivbap.
     MODIFY ivbap.
   ENDIF.
 ENDLOOP.
-
 *-將底色設定的 Fieldname 存入設定中
 lw_layout-info_fieldname = 'JUSTFORCOLOR'.
 `
@@ -78,12 +76,10 @@ DATA: BEGIN OF ivbap OCCURS 0,
         cellcolors      TYPE lvc_t_scol,  "用來儲存單一欄位在 ALV 中的底色
    END OF ivbap.
 DATA: lw_cellcolors     TYPE lvc_s_scol.
-
 LOOP AT ivbap.
   IF sy-tabix EQ 10.
 *---設定單一行的底色
     ivbap-rowcolors         = 'C100'.
-
 *---設定單一欄位的底色
     lw_cellcolors-fname     = 'MATKL'.
     lw_cellcolors-color-col = '6'.
@@ -91,11 +87,9 @@ LOOP AT ivbap.
     lw_cellcolors-color-inv = '0'.
     lw_cellcolors-nokeycol  = ''.
     APPEND lw_cellcolors TO ivbap-cellcolors.
-
     MODIFY ivbap.
   ENDIF.
 ENDLOOP.
-
 *---將底色設定的 Fieldname 存入設定中
 lw_layout-info_fieldname   = 'ROWCOLORS'.
 lw_layout-coltab_fieldname = 'CELLCOLORS'.
