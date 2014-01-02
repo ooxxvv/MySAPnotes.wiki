@@ -21,6 +21,10 @@
  * 若此欄位被選中，則在此設定的顏色會被 ALV 的預設顏色覆蓋。
  * 下載時，只有 Rich text format，HTML Format，才會有顏色的變化。
 
+![ColorCode](/attach/ColorCode.PNG)
+
+
+
 ### 直行的顏色
  * 設在 it_fieldcat 這個傳入參數的 EMPHASIZE 這個欄位中。
 
