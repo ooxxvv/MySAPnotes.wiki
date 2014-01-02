@@ -15,14 +15,12 @@
 ## 顏色碼的設定方式
  * 基本上是用四碼來設定
   * 第一碼固定為「C」，代表是 Color。
-  * 第二碼是 SAP 中的顏色碼，數字型態 => 請見附檔 [[attachment:alv_color_number.PNG]]
+  * 第二碼是 SAP 中的顏色碼，數字型態。
+  * ![ColorCode](./attach/ColorCode.PNG)
   * 第三碼是否為選中的顏色，1 => 是，0 => 否。
   * 第四碼是否為反白的顏色，1 => 是，0 => 否。
  * 若此欄位被選中，則在此設定的顏色會被 ALV 的預設顏色覆蓋。
  * 下載時，只有 Rich text format，HTML Format，才會有顏色的變化。
-
-![ColorCode](/attach/ColorCode.PNG)
-
 
 
 ### 直行的顏色
