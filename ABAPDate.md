@@ -7,6 +7,7 @@
 # Function
   * [[C14B_ADD_TIME]] => 加時間到某月某日某時得其結果
   * [[CALCULATE_DATE]] => 計算日期
+    * 在 BW 中可以用 [[SALP_CALC_DATE]] 這個 Function 代替
   * [[CONVERT_DATE_TO_INTERNAL]] => 將日期字串轉成日期變數
   * [[DATE_TO_PERIOD_CONVERT]] => 日期轉成會計期間
   * [[FIRST_DAY_IN_PERIOD_GET]] => 取得會計期的第一天
