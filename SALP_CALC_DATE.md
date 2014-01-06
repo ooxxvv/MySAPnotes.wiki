@@ -16,6 +16,3 @@
 ## Attributes
 ## Methods
 ## Code
-{{{#!abap
-}}}
-}}}
