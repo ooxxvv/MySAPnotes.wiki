@@ -10,7 +10,6 @@
 ## IMPORTING (Export)
  * OUT_DATE => 加減後的日期
 
-{{{#!comment
 ## TABLES
 ## EXCEPTIONS
 ## Attributes
