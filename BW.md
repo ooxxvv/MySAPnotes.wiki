@@ -98,7 +98,8 @@
 
 ### Source System
  * 如果在 Transfermation 要捉到 Source System 的值：
-`
+
+```
     DATA : l_ogsys(10) TYPE c,
            l_soursysid TYPE rssoursysid.
 
@@ -112,7 +113,7 @@
       WHERE logsys EQ l_ogsys.
 
     result = l_soursysid.
-`
+```
 
 # Hierarchy
 ### Tcode
