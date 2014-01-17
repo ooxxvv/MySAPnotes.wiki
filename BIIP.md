@@ -6,3 +6,4 @@
   * S_GUI => 61
   * S_RFC => 16, *, FUGR
   * S_USER_AGR => 01, 03
+  * S_RS_AUTH => *
