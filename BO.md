@@ -18,7 +18,7 @@
 ## Cross Domain
  * 如果發生 Cross Domain 的問題 (尤其是 Dashboard 最常見)，這是 Flash 的安全性設定，可以用下列方式解決
   *  在 C:\Program Files (x86)\SAP BusinessObjects\Tomcat6\webapps\ROOT 的底下新增一個 corssdomain.xml 的檔案，內容如下：
-```xml
+```
 <?xml version="1.0"?>
 <!DOCTYPE cross-domain-policy SYSTEM 
 "http://www.macromedia.com/xml/dtds/cross-domain-policy.dtd">
