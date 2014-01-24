@@ -5,7 +5,6 @@
   * 用 Exit Class 建立 Data Slice 的簡要步驟說明
     * Exit Dataslice => http://www.linkedin.com/groups/Exit-Dataslice-3899554.S.53430456
   * 介紹如何寫 ABAP OO
-    * Small Document on Concepts of OO ABAP for Beginners => [[/attach/My_Dataslice Sample.pdf]]
-    * [TEST](/attach/My_Dataslice Sample.pdf)
+    * [Small Document on Concepts of OO ABAP for Beginners](./attach/Small Document on Concepts of OO ABAP for Beginners.pdf)
   * 程式碼 Sample
-    * BI-IP Data Slices to lock/unlock planning data. => http://scn.sap.com/thread/1302788
+    * [My_Dataslice Sample](./attach/My_Dataslice Sample.pdf)
