@@ -1,9 +1,4 @@
-<!-- Version: 1 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-{{{#!comment -------------------- 以上的部份是固定的，不要變動 -----
----------------------------------------- 在建立連結時，請標明連結的頁面類型，例如：[[wiki:WikiStart]]，而不要只用 [[WikiStart]] -----
-}}}
+
 # ALV/Class
  * 主要是用 [[CL_SALV_TABLE]] 這個 Interface。
   * 如果沒有的話，可用 [[CL_GUI_ALV_TREE]] 這個 Interface。[[CL_SALV_TABLE]] 的底層其實就是用這個 Interface。
@@ -128,8 +123,3 @@ FORM output_alv_class .
 
 ENDFORM.                    " output_alv_class
 }}}
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]

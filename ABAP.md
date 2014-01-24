@@ -20,7 +20,7 @@
 ## 日期處理
  * 請見 => [[ABAPDate]]
 
-## 變數型態轉換
+## 幣別與單位換算
  * 請見 => [[ABAPCurrencyUnit]]
 
 ## 運算子 (Operator)

@@ -43,7 +43,7 @@
  * [[PFCG]] => 設定 Role
 
 ### 把 user 的密碼複製到另一個 Client
-{{{#!abap
+```abap
 
 TABLES: usr02.
 
@@ -59,9 +59,8 @@ USR02-BCDA1 = USR02-BCDA2 = USR02-BCDA3 = SY-DATUM.
 USR02-BCDA4 = USR02-BCDA5 = SY-DATUM. 
 
 UPDATE USR02 CLIENT SPECIFIED.
+```
 
-
-}}}
 ## 程式設計 (Program)
  * [[CATT]] => 測試工具
  * [[SCC1]] => 將 Request 複製到另一個 Client。
@@ -113,6 +112,7 @@ UPDATE USR02 CLIENT SPECIFIED.
  * [[SM59]] => 管理 Connection
  * [[SCOT]] => 管理 SAP 和外部系統的連結 (SAPconnect) ，例如 Email, Fax 等
  * [[SMGW]] => 查詢系統相關資訊 (例如 Host name, Host service……)
+
 ## Query
  * 參考：[[Query]]
  * Tcode
@@ -120,7 +120,9 @@ UPDATE USR02 CLIENT SPECIFIED.
   * [[SQ02]] => 生成功能區
   * [[SQ03]] => 對 Query 表分配用戶群組
   * [[SQVI]] => 單一用戶的簡易 Query
+
 ## Java
  * Test JDBC connection => http://<host>:<port>/TestJDBC_Web/TestJDBCPage.jsp
+
 ## 沒時間仔細看的資料 (NotYet)
  * 請見 => [[NotYet]]

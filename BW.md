@@ -26,6 +26,7 @@
  * [[bwQuery]] => Query 相關的資料
  * [[bwETL]] => ETL 相關資料
  * [[bwEnhancement]] => Enhancement 的相關資料
+
 ## Tcode
  * [[LBWE]] => 修改 BI Content (Source System)
  * [[LISTCUBE]] => 顯示 InfoCube 的資料
@@ -98,7 +99,7 @@
 ### Source System
  * 如果在 Transfermation 要捉到 Source System 的值：
 
-{{{#!abap
+```abap
     DATA : l_ogsys(10) TYPE c,
            l_soursysid TYPE rssoursysid.
 
@@ -112,7 +113,7 @@
       WHERE logsys EQ l_ogsys.
 
     result = l_soursysid.
-}}}
+```
 
 # Hierarchy
 ### Tcode
@@ -123,6 +124,8 @@
 # Authorization
  * 如果在執行 Process Chain 出現權限不足的訊息，請檢查 BWREMOTE (也就是 IMG 中所設定 BW 的 Background 執行 ID) 的權限
   * 至少要有這兩個 Profile => S_BI-WHM_RFC, S_BI-WX_RFC
+ * 也可參考 [[BIIP]] 的權限說明
+
 ### Tcode
  * [[RSECADMIN]] => 管理及分析權限
 

@@ -1,4 +1,5 @@
  * CALCULATE_DATE => 計算日期
+ * 在 BW 中可以用 [[SALP_CALC_DATE]] 這個 Function 代替
 
 ## EXPORTING
  * DAYS => 要加減的天數
@@ -13,5 +14,4 @@
 ## Attributes
 ## Methods
 ## Code
-{{{#!abap
-}}}
+

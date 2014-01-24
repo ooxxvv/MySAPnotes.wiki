@@ -18,7 +18,7 @@
 ## Cross Domain
  * 如果發生 Cross Domain 的問題 (尤其是 Dashboard 最常見)，這是 Flash 的安全性設定，可以用下列方式解決
   *  在 C:\Program Files (x86)\SAP BusinessObjects\Tomcat6\webapps\ROOT 的底下新增一個 corssdomain.xml 的檔案，內容如下：
-{{{#!xml
+```xml
 <?xml version="1.0"?>
 <!DOCTYPE cross-domain-policy SYSTEM 
 "http://www.macromedia.com/xml/dtds/cross-domain-policy.dtd">
@@ -26,7 +26,7 @@
    <allow-http-request-headers-from domain="*" headers="*" secure="false" />
    <allow-access-from domain="*" secure="false" />
 </cross-domain-policy>
-}}}
+```
   * 可參考附檔 [[attachment:crossdomain.xml]]
   * 重啟 Tomcat 後， Cross domain 的 Message 就不會出現
 ## JDBC
@@ -37,7 +37,7 @@
    * 以 MS SQL Server 為例 =>  sqlsrv.sbo
     * 如果 SQL Server 要用 2.0 版，即使是 SQL Server 2008 R2 也一樣
    * 在其中指定 jar 檔的位置及名稱，通常是下列的樣子
-{{{#!xml
+```xml
  <JDBCDriver>
             	<ClassPath>
 		    <Path>$ROOT$/drivers/java/sqljdbc4.jar</Path>
@@ -46,7 +46,7 @@
                 <Parameter Name="JDBC Class">com.microsoft.sqlserver.jdbc.SQLServerDriver</Parameter>
                 <Parameter Name="URL Format">jdbc:sqlserver://$DATASOURCE$;DatabaseName=$DATABASE$</Parameter>
 </JDBCDriver>
-}}}
+```
     * $ROOT$ 代表 => C:\Program Files (x86)\SAP BusinessObjects\SAP BusinessObjects Enterprise XI 4.0\dataAccess\connectionServer\
  * 如果是修改 Server 的相關設定，要重啟 SIA 後才會生效
 ### SAP GUI
