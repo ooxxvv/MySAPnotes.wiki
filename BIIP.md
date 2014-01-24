@@ -7,3 +7,6 @@
   * S_RFC => 16, *, FUGR
   * S_USER_AGR => 01, 03
   * S_RS_AUTH => *
+
+## Data Slice
+ * 請見 [[Data Slice]]
