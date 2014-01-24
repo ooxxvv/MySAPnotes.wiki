@@ -4,7 +4,7 @@
  * Exit Class => 用自已建 Class 的方式來檢查資料
   * 用 Exit Class 建立 Data Slice 的簡要步驟說明
     * Exit Dataslice => http://www.linkedin.com/groups/Exit-Dataslice-3899554.S.53430456
-  * 介紹如何寫 Exit Class
-    * Small Document on Concepts of OO ABAP for Beginners => http://scn.sap.com/docs/DOC-29729
+  * 介紹如何寫 ABAP OO
+    * Small Document on Concepts of OO ABAP for Beginners => [[attach/My_Dataslice Sample.pdf]]
   * 程式碼 Sample
     * BI-IP Data Slices to lock/unlock planning data. => http://scn.sap.com/thread/1302788
