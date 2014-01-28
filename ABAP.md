@@ -73,4 +73,4 @@
  * [[JOB_OPEN]] => 某程式段設定為background執行 
 
 ## Tcode
- * [[SE24]] => Class Builder
+ * 請參考 [[BASIC]] 的 Program 章節
