@@ -29,7 +29,7 @@
   * [[VIEW_ENQUEUE]] => Lock 或 Unlock 都是用此 Function。
  * 依條件只 Lock 特定記錄的方式有以下幾種
   * 建立 Maintenance View，並把要當作條件的欄位的 Maintenance Flag 設為「S」，並以此 View 建立 Table Maintenance。使用者在維護時系統會出現一個小視窗，要求必需輸入這個幾個欄位的條件(只能單選)，這樣系統就只會 Lock 此條件下的記錄，而不是整個 Table 。
-  * 建立 Report 來呼叫 Table Maintenance，在程式中先解掉預設的整個 Table 的 Lock，再依自已的條件來下 Lock
+  * 建立 Report 來呼叫 Table Maintenance，在程式中先解掉預設的整個 Table 的 Lock Object，再以自行客製的 Lock Object 來 Lock 資料
   * 建立 Report 來呼叫 Table Maintenance，但利用 [[VIEW_MAINTENANCE_LOW_LEVEL]] 這個 Function 決定要抓取那些資料到 Table Maintenance 中
 
 ## View Cluster
