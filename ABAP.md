@@ -73,4 +73,9 @@
  * [[JOB_OPEN]] => 某程式段設定為background執行 
 
 ## Tcode
- * 請參考 [[BASIC]] 的 Program 章節
+ * 請參考 [[BASIS]] 的 程式設計 (Program) 章節
+
+
+
+
+
