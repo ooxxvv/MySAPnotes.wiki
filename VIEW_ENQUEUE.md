@@ -1,9 +1,3 @@
-<!-- Version: 1 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-{{{#!comment -------------------- 以上的部份是固定的，不要變動 -----
---------------------------------------- 在建立連結時，請標明連結的頁面類型，例如：[[wiki:WikiStart]]，而不要只用 [[WikiStart]] -----
-}}}
 # VIEW_ENQUEUE
  * Table maintain 的 Lock 或 Unlock 都是用此 Function。
 
@@ -15,7 +9,7 @@
 ## Attributes
 ## Methods
 ## Code
-{{{#!abap
+```abap
 FORM lock_ztco1003 CHANGING fo_subrc.
   DATA: l_name LIKE ocus-table.
 
@@ -44,9 +38,4 @@ FORM lock_ztco1003 CHANGING fo_subrc.
   fo_subrc = 0.
 
 ENDFORM.                    " LOCK_ZTCO1003
-}}}
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagFunction]]
+```
