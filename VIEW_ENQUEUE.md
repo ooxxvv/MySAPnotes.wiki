@@ -3,12 +3,19 @@
 
 ## EXPORTING
  * ACTION ＝＞ E(Lock), D(Unlock)。
+
 ## IMPORTING
+
 ## TABLES
+
 ## EXCEPTIONS
+
 ## Attributes
+
 ## Methods
+
 ## Code
+
 ```abap
 FORM lock_ztco1003 CHANGING fo_subrc.
   DATA: l_name LIKE ocus-table.
