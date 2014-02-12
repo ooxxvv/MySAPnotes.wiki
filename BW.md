@@ -94,7 +94,7 @@
  * 和 BI Module 相關的程式碼
 
  * [[Code20091203]] =>  利用 MDX 語法取得 Query 或 Cube 的資料 
- * [[Code20110525]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料 (via )
+ * [[Code20110525]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
 
 ### Source System
  * 如果在 Transfermation 要捉到 Source System 的值：
