@@ -13,3 +13,6 @@
 
 ## Function
   * [[BX_FAVOS_ADD_TRANSACTION]] => 將 Workbook 連結到指定 User 的最愛
+
+## Table
+  * [[RSRWBINDEX]] => 記錄系統中 Workbook 的相關資訊
