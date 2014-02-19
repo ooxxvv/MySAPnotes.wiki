@@ -63,8 +63,8 @@
 
 
 # Function
-
  * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
+
 ### Data Source
  * 出現 No active PSA table 時，應該是 DM 的相關 Data Source 沒有 Active，可以用下列兩支程式再 Active 一次
   * [[RSDS_DATASOURCE_ACTIVATE_ALL]]  => 7x datasource
@@ -72,12 +72,10 @@
  * [[RSAR_PSA_CLEANUP_DIRECTORY]] => 把 PSA 中刪不掉的 Request 修復成可以刪除的狀態
  * [[RSAR_PSA_CLEANUP_DIRECTORY_MS]] => 把 PSA 中刪不掉的 Request 修復成可以刪除的狀態
 
-
 ### Query
    * BAPI_MDDATASET 開頭的 Function 可以下 MDX 語法
    * [[RSCRMBW_REPORT]] => 可以直接捉取 Query 的結果
    * [[CONVERSION_EXIT_GENID_INPUT]] => 取得 Query 的 Internal Name
-
 
 ### InfoProvider
  * RSDRD_DELETE_FACTS => Report (如果要用程式刪除 Cube 的資料)
@@ -88,7 +86,6 @@
 
 ### Process Chain
  * [[RSPC_API_CHAIN_START]] => 從程式中啟動 Process chain
-
 
 # Source Code
  * 和 BI Module 相關的程式碼
@@ -119,7 +116,6 @@
 ### Tcode
  * [[MCK1]] => 在 ERP 上建立自已的 Hierarchy (可自由選擇某個 Data Element 為基底)
  * [[BW10]] => 在 ERP 上產生 Data Source 來萃取 [[MCK1]] 所建立的 Hierarchy
-
 
 # Authorization
  * 如果在執行 Process Chain 出現權限不足的訊息，請檢查 BWREMOTE (也就是 IMG 中所設定 BW 的 Background 執行 ID) 的權限
