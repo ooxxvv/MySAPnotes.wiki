@@ -55,6 +55,7 @@
  * [[RSZC]] => Copy Query
  * [[RSZDELETE]] => 刪除 BW 的相關物件 (Query, Variable, Filter...)
  * [[SBIW]] => BW DataSource 的 IMG 設定
+ * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
 
 ## Table
