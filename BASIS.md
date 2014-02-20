@@ -27,6 +27,8 @@
 # After Install
  * [[RZ10]] => 管理系統的 Profile
 
+## 權限 (Authorizaion)
+ * 請見 => [[Authorization]]
 
 ## 使用者 (User)
 
@@ -37,14 +39,6 @@
  * [[SM04]] => 踢系統中的 user
  * [[SM12]] => 管理 Lock Entries
  * [[SM50]] => 查看系統內 Process 的狀況
- * [[Authorization]] => 設定使用者權限
- * [[RSECADMIN]] => 管理 BW 的權限
- * [[SCC4]] => 管理 Client 的權限
- * [[PFCG]] => 設定 Role
- * [[SU20]] => 設定權限欄位
- * [[SU20_ BTCH]] => 設定權限欄位，如果 SU20 無法執行，可以用這個 Tcode 來代替
- * [[SU21]] => 設定權限物件
-
 
 ### 把 user 的密碼複製到另一個 Client
 ```abap
