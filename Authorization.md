@@ -10,4 +10,4 @@
  * [[SU20_BTCH]] => 設定權限欄位
  * [[SU21]] => 設定權限物件
  * [[SU53]] => 列出使用者上次權限檢查未過的相關資料，可指定使用者及 Authorization Object 的方式來查詢
- * [[S_BCE_68001413]]
+ * [[S_BCE_68001413]] => 管理 Authorization Object 
