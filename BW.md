@@ -86,7 +86,7 @@
 
 
 ### Process Chain
- * [[RSPC_API_CHAIN_START]] => 從程式中啟動 Process chain
+ * 請見 [[Process Chain]]
 
 # Source Code
  * 和 BI Module 相關的程式碼
