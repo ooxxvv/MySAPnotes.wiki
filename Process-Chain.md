@@ -6,5 +6,5 @@
  * [[RSPC_CHAIN_ACTIVATE_REMOTE]] => 如果移轉到不同機器時，Process Chain 沒有啟動的話，可以用這支 Function 來 Active
 
 ## Table
- * RSPCCHAINATTR => Process Chain 的相關主檔資料
- * RSPCCHAINT => Process Chain 的說明
+ * [[RSPCCHAINATTR]] => Process Chain 的相關主檔資料
+ * [[RSPCCHAINT]] => Process Chain 的說明
