@@ -6,6 +6,10 @@
  * [[WebService]] => 和 Web Service 相關的資料
  * [[DataSource]] => 在 [[BI]] 或 [[BW]] 中用來表示資料來源
  * [[OLAP]]
+ * [[bwQuery]] => Query 相關的資料
+ * [[bwETL]] => ETL 相關資料
+ * [[bwEnhancement]] => Enhancement 的相關資料
+ * [[Process Chain]] => Process Chain 的相關資料
 
  * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
   * Ctl + Shift + F7
@@ -21,11 +25,6 @@
 
  * 如果用 Multi-Provider 時，有時候 Query 會無法做 Suppress Zero 的功能，是因為其他 Cube 有值，造成 Query 判斷 Zero 時會有錯，可以用下列的方式強迫 Query 加總後再判斷：
   * Query Designer => Key Figures (or Structure) => Display (Properties) =>Suppress Zero => Structure As Group 拿掉
-
-## Sub Page Index
- * [[bwQuery]] => Query 相關的資料
- * [[bwETL]] => ETL 相關資料
- * [[bwEnhancement]] => Enhancement 的相關資料
 
 ## Tcode
  * [[LBWE]] => 修改 BI Content (Source System)
@@ -58,11 +57,6 @@
  * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
 
-## Table
- * RSPCCHAINATTR => Process Chain 的相關主檔資料
- * RSPCCHAINT => Process Chain 的說明
-
-
 # Function
  * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
 
@@ -83,10 +77,6 @@
  * [[RSDRD_SEL_DELETION]] => Function (依條件刪除 Info Provider 的資料)
  * [[RSDRI_INFOPROV_READ]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
  * [[SAP_CONVERT_NORMAL_TRANS]] => 把已經建立好的 Cube 改成 Retime Cube
-
-
-### Process Chain
- * 請見 [[Process Chain]]
 
 # Source Code
  * 和 BI Module 相關的程式碼
