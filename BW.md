@@ -8,8 +8,9 @@
  * [[OLAP]]
  * [[bwQuery]] => Query 相關的資料
  * [[bwETL]] => ETL 相關資料
- * [[bwEnhancement]] => Enhancement 的相關資料
  * [[Process Chain]] => Process Chain 的相關資料
+ * [[bwEnhancement]] => Enhancement 的相關資料
+
 
  * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
   * Ctl + Shift + F7
