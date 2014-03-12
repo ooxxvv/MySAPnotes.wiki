@@ -3,7 +3,7 @@
 
 ## IMPORT
  * i_rollup_only
-  * X => 不抓取 Open Request 的資料 (也就是 Input Ready Query 輸入的資料)
+  * X => 此為預設值，不抓取 Open Request 的資料 (也就是 Input Ready Query 輸入的資料)
   * SPACE => 抓取 Open Request 的資料 (也就是 Input Ready Query 輸入的資料)
 
 ## Code
