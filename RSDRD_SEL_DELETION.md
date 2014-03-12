@@ -1,14 +1,8 @@
-<!-- Version: 1 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-{{{#!comment -------------------------------------------------- 以上的部份是固定的，不要變動 ----------
----------------------------------------------------------------------- 在建立連結時，請標明連結的頁面類型，例如：[[wiki:WikiStart]]，而不要只用 [[WikiStart]] ----------
-}}}
 # RSDRD_SEL_DELETION
  * 依條件刪除 Info Provider 的資料
 
 ## Code
-{{{#!abap
+```abap
   DATA: l_datarget      TYPE rsddatatarget,
         lt_thx_sel      TYPE rsdrd_thx_sel,
         lw_thx_sel      TYPE LINE OF rsdrd_thx_sel,
@@ -73,19 +67,4 @@
     l_cnt_int = l_cnt.
     MESSAGE s398(00) WITH l_cnt_int ' lines deleted '.
   ENDIF.
-}}}
-
-{{{#!comment
-## EXPORTING (Import)
-## IMPORTING (Export)
-## TABLES
-## EXCEPTIONS
-## Attributes
-## Methods
-}}}
-
-
-{{{#!comment -------------------------------------------------- 以下的部份是固定的，不要變動 ----------
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagFunction]]
+```
