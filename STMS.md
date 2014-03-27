@@ -5,7 +5,9 @@
  * 將 Package 傳送到別的主機
 
 # Features
-## 將 Local 的 Request 匯入系統
+## 將其他外部機器的 Request 匯入系統
+ * 也可參考 => [[DownloadUploadRequest]]
+
  * 匯出的部份請見 [[SE09]]
 
  * 將 cofiles 和 data 分別放到資料夾中
