@@ -1,6 +1,5 @@
 # BASIS
  * 系統設定相關的 Tcode
- * [[STMS]] => 傳送 Package (Request)
  * [[Code20110827]] => 產生安裝過程中所需的 Solution Manager Key
  * 在 IDES 一裝完的時候，可用 IDADMIN/ides 來登入 Client 800
 
@@ -58,6 +57,13 @@ USR02-BCDA4 = USR02-BCDA5 = SY-DATUM.
 
 UPDATE USR02 CLIENT SPECIFIED.
 ```
+
+## 程式管理 (Request)
+ * 如果要從不同環境的機器互相傳 Request (把程式打包到另一家的機器上)，請見 => [[DownloadUploadRequest]]
+### Tcode
+ * [[STMS]] => 傳送 Package (Request)
+ * [[SE09]] => Request and Package
+ * [[AL11]] => 系統上的檔案 & 資料夾管理
 
 ## 程式設計 (Program)
  * [[CATT]] => 測試工具
