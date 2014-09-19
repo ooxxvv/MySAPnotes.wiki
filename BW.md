@@ -60,6 +60,7 @@
 
 # Function
  * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
+ * [[SCP_REPLACE_STRANGE_CHARS]] => 取代違法字元，由其是與 HEX 相關的違法字元
 
 ### Data Source
  * 出現 No active PSA table 時，應該是 DM 的相關 Data Source 沒有 Active，可以用下列兩支程式再 Active 一次
