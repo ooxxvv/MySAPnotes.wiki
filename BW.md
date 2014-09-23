@@ -60,6 +60,7 @@
 
 # Function
  * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
+ * [[FIMA_DAYS_AND_MONTHS_AND_YEARS]] => 在 BW 系統上，計算兩個日期的間隔 (天，月，年)
  * [[SCP_REPLACE_STRANGE_CHARS]] => 取代違法字元，由其是與 HEX 相關的違法字元
 
 ### Data Source
