@@ -1,9 +1,3 @@
-<!-- Version: 1 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-{{{#!comment -------------------- 以上的部份是固定的，不要變動 -----
---------------------------------------- 在建立連結時，請標明連結的頁面類型，例如：[[wiki:WikiStart]]，而不要只用 [[WikiStart]] -----
-}}}
 # REUSE_ALV_GRID_DISPLAY
  * REPORT轉成 ALV 格式
  * 可參考 [[ALV]]
@@ -13,15 +7,16 @@
 ### i_callback_pf_status_set
  * 如果ALV要使用自行設定的工具列
  * 帶入 PERFORM 名稱，該 PERFORM 要宣告如下：
-{{{#!abap
+''''abap
 FORM alv_user_status USING rt_extab TYPE slis_t_extab.
 
 ENDFORM.                    " alv_user_status
-}}}
+''''
+
 ### i_callback_user_command
  * 自行設定工具列的事件
  * 帶入 PERFORM 名稱，該 PERFORM 的範例如下：
-{{{#!abap
+''''abap
 FORM alv_user_comm USING ucomm    LIKE sy-ucomm
                          selfield TYPE slis_selfield.
 
@@ -38,7 +33,8 @@ FORM alv_user_comm USING ucomm    LIKE sy-ucomm
   ENDCASE.
 
 ENDFORM.    
-}}}
+''''
+
 ### is_layout
  * 列寬度自動根據內容變化
 
@@ -148,7 +144,7 @@ ENDFORM.
 ## EXCEPTIONS
 
 ## 程式碼
-{{{#!abap
+''''abap
 REPORT  zjoeytest.
 **************************************************
 *使用 REUSE_ALV_GRID_DISPLAY 實作 ALV 的簡單範例
@@ -289,10 +285,4 @@ FORM user_command USING ucomm LIKE sy-ucomm
   ENDCASE.
 
 ENDFORM. "USER_COMMAND
-}}}
-
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagFunction]]
+''''
