@@ -26,19 +26,19 @@
 ### 直行的顏色
  * 設在 it_fieldcat 這個傳入參數的 EMPHASIZE 這個欄位中。
 
-`
+````abap
 DATA: wa_fields TYPE LINE OF slis_t_fieldcat_alv.
       wa_fields-fieldname    = 'EBELN'.
       wa_fields-seltext_m    = '採購訂單號'.
       wa_fields-emphasize    = 'C610'.
-`
+````
 
 ### 橫列的顏色
  * 在傳入資料的 Internal Table 中，加入一個 CHAR4 的欄位，欄位名稱可自行取名。
  * 在此欄位中放入顏色代碼。
  * 在傳入參數 is_layout 中的 info_fieldname，放入儲存顏色代碼的欄位名稱。
 
-`
+````abap
 *-----宣告要顯示的Internal Table
 DATA: BEGIN OF ivbap OCCURS 0,
         vbeln       LIKE vbap-vbeln,
@@ -55,7 +55,7 @@ LOOP AT ivbap.
 ENDLOOP.
 *-將底色設定的 Fieldname 存入設定中
 lw_layout-info_fieldname = 'JUSTFORCOLOR'.
-`
+````
 
  * 也可以用以下的「單一儲存格的顏色」中的設定方式，不要指定欄位名稱就可達到整列變色的效果。
 
@@ -66,7 +66,7 @@ lw_layout-info_fieldname = 'JUSTFORCOLOR'.
   * 若此欄位放空白，表示為整列變色。
  * 如果不希望覆蓋原來 Key 欄位的顏色的設定，可以將 info_fieldname-nokeycol 設置為 「X」。
 
-`
+````abap
 *------宣告要顯示的Internal Table
 DATA: BEGIN OF ivbap OCCURS 0,
         vbeln           LIKE vbap-vbeln,
@@ -93,7 +93,7 @@ ENDLOOP.
 *---將底色設定的 Fieldname 存入設定中
 lw_layout-info_fieldname   = 'ROWCOLORS'.
 lw_layout-coltab_fieldname = 'CELLCOLORS'.
-`
+````
 
 ## Function
  * [[REUSE_ALV_LIST_DISPLAY]] => 輸出的畫面像傳統的 List
