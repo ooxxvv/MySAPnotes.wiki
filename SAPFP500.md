@@ -7,9 +7,9 @@
  * LAST_DAY_IN_MONTH => 捉取月份的最後一天
 
 ## Code
-{{{#!abap
+```abap
 DATA: l_datum LIKE sy-datum.
 
 PERFORM last_day_in_month(sapfp500) USING sy-datum  "輸入日期變數
                      l_datum . "輸出日期變數
-}}}
+```
