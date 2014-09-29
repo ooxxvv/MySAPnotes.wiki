@@ -1,5 +1,6 @@
 # GUI_UPLOAD
- * 將所指定的檔案內容存入所指定的 internal table 中。
+ * 將所指定的檔案內容存入所指定的 internal table 中
+ * 可以用 [[RSDS_CONVERT_CSV]] 這個 Function 來分割 CSV 字串 (在 BW 上也可以用)
 
 ## EXPORTING
  * FILENAME
