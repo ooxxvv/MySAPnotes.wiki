@@ -87,6 +87,7 @@ UPDATE USR02 CLIENT SPECIFIED.
  * [[SMARTFORMS]] => Smart Form
  * [[ST05]] => 追蹤系統相關動作
  * [[ST22]] => 檢查程式當掉的記錄
+ * [[STVARV]] => 維護可在 Background Job 中存取的變數
  * [[STMS]] => Request and Package
  * [[TRDIR]] => 所有程式的相關資料
 
