@@ -1,7 +1,3 @@
-<!-- Version: 1 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-
 # READ_EXCHANGE_RATE
  * 取得所指定的日期及兩個 Currency 之間的匯率，及其個別的 Factor。
  * Factor 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途) 
@@ -20,7 +16,7 @@
   * 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途)
 
 ## Code
-{{{#!abap
+````abap
   DATA: t_er        TYPE tcurr-ukurs,
         t_ff        TYPE tcurr-ffact,
         t_lf        TYPE tcurr-tfact,
@@ -56,10 +52,4 @@
       p_value = p_value / ( ld_rate * -1 ).
     ENDIF.
   ENDIF.
-
-}}}
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagFunction]]
+````
