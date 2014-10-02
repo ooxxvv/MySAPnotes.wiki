@@ -1,5 +1,6 @@
 # RP_LAST_DAY_OF_MONTHS
  * 取得所指定月份的最後一天
+ * BW 上可以用 [[SN_LAST_DAY_OF_MONTH]]
 
 ## Code
 ````abap
