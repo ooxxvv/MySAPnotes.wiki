@@ -30,3 +30,22 @@
 
     result = l_soursysid.
 ```
+
+# DTP & Transformation
+ * 在 Transformation 中取得 DTP 的篩選值
+
+````abap
+    DATA: lt_dtpval TYPE rsbk_th_range,
+          lw_dtpval LIKE LINE OF lt_dtpval.
+
+*---Get all selection criteria of DTP to ITB
+    lt_dtpval = p_r_request->get_th_range( ).
+
+*---Get CALMONTH filter value
+    CLEAR: lw_dtpval.
+    READ TABLE lt_dtpval WITH KEY fieldnm = 'CALMONTH'
+         INTO lw_dtpval.
+````
+
+
+
