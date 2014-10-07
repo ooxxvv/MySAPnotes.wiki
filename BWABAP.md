@@ -1,0 +1,32 @@
+# BWABAP
+ * 與 BW 有關的 ABAP 相關資料
+
+# Function
+ * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
+ * [[FIMA_DAYS_AND_MONTHS_AND_YEARS]] => 在 BW 系統上，計算兩個日期的間隔 (天，月，年)
+ * [[SCP_REPLACE_STRANGE_CHARS]] => 取代違法字元，由其是與 HEX 相關的違法字元
+
+# Source Code
+ * 和 BI Module 相關的程式碼
+
+ * [[Code20091203]] =>  利用 MDX 語法取得 Query 或 Cube 的資料 
+ * [[Code20110525]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
+
+# Source System
+ * 如果在 Transfermation 要捉到 Source System 的值：
+
+```abap
+    DATA : l_ogsys(10) TYPE c,
+           l_soursysid TYPE rssoursysid.
+
+*---Source System
+    l_ogsys = p_r_request->get_logsys( ).
+
+*---Source System ID
+    SELECT SINGLE soursysid
+      INTO l_soursysid
+      FROM rssoursystem
+      WHERE logsys EQ l_ogsys.
+
+    result = l_soursysid.
+```
