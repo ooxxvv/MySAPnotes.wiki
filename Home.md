@@ -19,6 +19,7 @@
 
 # SAP BI
  * [[BW]]
+ * [[BWABAP]]
  * [[BIIP]]
  * [[BCS]]
  * [[BO]]
