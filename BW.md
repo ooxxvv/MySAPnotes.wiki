@@ -1,5 +1,7 @@
 # BW
  * Business Warehouse
+# ABAP in BW
+ * 請見 => [[BWABAP]]
 
 # Summary
  * [[DTP]] => Data Transfer Process
@@ -58,11 +60,6 @@
  * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
 
-# Function
- * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
- * [[FIMA_DAYS_AND_MONTHS_AND_YEARS]] => 在 BW 系統上，計算兩個日期的間隔 (天，月，年)
- * [[SCP_REPLACE_STRANGE_CHARS]] => 取代違法字元，由其是與 HEX 相關的違法字元
-
 ### Data Source
  * 出現 No active PSA table 時，應該是 DM 的相關 Data Source 沒有 Active，可以用下列兩支程式再 Active 一次
   * [[RSDS_DATASOURCE_ACTIVATE_ALL]]  => 7x datasource
@@ -80,31 +77,6 @@
  * [[RSDRD_SEL_DELETION]] => Function (依條件刪除 Info Provider 的資料)
  * [[RSDRI_INFOPROV_READ]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
  * [[SAP_CONVERT_NORMAL_TRANS]] => 把已經建立好的 Cube 改成 Retime Cube
-
-# Source Code
- * 和 BI Module 相關的程式碼
-
- * [[Code20091203]] =>  利用 MDX 語法取得 Query 或 Cube 的資料 
- * [[Code20110525]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
-
-### Source System
- * 如果在 Transfermation 要捉到 Source System 的值：
-
-```abap
-    DATA : l_ogsys(10) TYPE c,
-           l_soursysid TYPE rssoursysid.
-
-*---Source System
-    l_ogsys = p_r_request->get_logsys( ).
-
-*---Source System ID
-    SELECT SINGLE soursysid
-      INTO l_soursysid
-      FROM rssoursystem
-      WHERE logsys EQ l_ogsys.
-
-    result = l_soursysid.
-```
 
 # Hierarchy
 ### Tcode
