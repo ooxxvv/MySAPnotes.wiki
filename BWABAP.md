@@ -1,6 +1,10 @@
 # BWABAP
  * 與 BW 有關的 ABAP 相關資料
 
+# Table
+ * [[RSICCONT]] => List of all requests in any particular cube
+ * [[RSSELDONE]] => Has got Reqnumb, source , target , selection infoobject , selections ..etc
+
 # Function
  * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
  * [[FIMA_DAYS_AND_MONTHS_AND_YEARS]] => 在 BW 系統上，計算兩個日期的間隔 (天，月，年)
