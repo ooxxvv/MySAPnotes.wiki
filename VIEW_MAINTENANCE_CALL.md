@@ -1,5 +1,5 @@
 # VIEW_MAINTENANCE_CALL
- * 在程式中呼叫 Table Maintenance 的程式
+ * 在程式中呼叫 [[Table Maintenance]] 的程式
 
 ## TABLES
  * DBA_SELLIST
