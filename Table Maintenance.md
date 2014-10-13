@@ -10,7 +10,6 @@
   *  Dialog Data Transport Detalis -> no, or user, recording routine
   *  Compare Flag -> Automatically Adjustable 
 
-
 ## 在 Table Maintain 中寫程式
  * Event
   * 05 (Creating a new entry) => 新增資料時，在按下 「Enter」後，會一筆一筆的檢查資料，並觸發此事件。
@@ -27,6 +26,9 @@
   * [[SE11]]  
   * [[SE55]]  
   * [[SM30]]  
+
+## Function
+ * [[VIEW_MAINTENANCE_CALL]] => 在程式中呼叫 Table Maintenance 的 Function
 
 ## View Cluster
   * [[SE54]] => 建立較複雜的 Table maintain
