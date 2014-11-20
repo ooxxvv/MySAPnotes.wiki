@@ -1,8 +1,12 @@
 BW Process Chain
 ================
 
+ * BW Process Chain 相關的資料
+
+
 Tcode
-========
+-----
+
  * [[RSPC]] => Process Chain 的維護
  * [[RSPC1]] => 用 Logi ID 查詢 Process Chain 的狀態
  * [[RSPCM]] => 查詢 Periodical Process Chain 的狀態
