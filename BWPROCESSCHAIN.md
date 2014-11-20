@@ -18,3 +18,7 @@
 ## Table ##
  * [[RSPCCHAINATTR]] => Process Chain 的相關主檔資料
  * [[RSPCCHAINT]] => Process Chain 的說明
+ * [[RSPCPROCESSLOG]] => Process Chain 中各個元件的執行記錄
+ * [[RSPCLOGCHAIN]] => Process Chain 的 Log ID 及狀態
+
+
