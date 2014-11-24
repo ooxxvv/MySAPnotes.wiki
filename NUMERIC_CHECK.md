@@ -3,8 +3,8 @@
  * 判斷某個字串的內容是否可轉為數字。
  * 但此 Function 會將「1.00」，「-1」，「1-」視為字串。
  * 可參考 [[ABAPString]] 的程式碼來判斷字串是否可轉為數字。
-## Code
 
+## Code
 
 ````abap
   DATA: l_adrnr LIKE lfa1-adrnr,
