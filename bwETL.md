@@ -1,10 +1,8 @@
-<!-- Version: 1 -->
-<!-- Author: joeylee -->
-[[PageOutline]]
-
 # bwETL
  * 和 BW ETL 相關的資料
 
+# 特殊字元
+* 請見 [[RSKC]]
 
 # UD Connect
 
@@ -28,12 +26,3 @@
   * 在 Server => Service => Connector Container Copy 一個出來改
    * Resource Adapter => 指定 Driver(library:剛才的 Driver 名稱)
    * Managed Connection Factory => Properties => 指定路徑及各項參數
-
-
-
-
-
-{{{#!comment -------------------- 以下的部份是固定的，不要變動 -----
-}}}
-----------------------------------------------------------------------------------------------------------
- * [[wiki:tagDataIndex]]
