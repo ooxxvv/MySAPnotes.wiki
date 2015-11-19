@@ -25,7 +25,7 @@
  * [[BO]]
  * [[BPC]]
 
-# Portal
+# Enterprise Portal
  * [[EP]]
 
 # Program
