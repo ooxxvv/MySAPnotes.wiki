@@ -1,17 +1,11 @@
 # BW
  * Business Warehouse
 
-# ABAP in BW
- * 請見 => [[BWABAP]]
-
-# Process Chain
- * 請見 => [[BWPROCESSCHAIN]]
-
-# Enhancement
- * 請見 =>  [[bwEnhancement]] 
-
-# Authorization
- * 請見 [[bwAuthorization]]
+## Sub Pages
+ * ABAP in BW: [[BWABAP]]
+ * Process Chain: [[BWPROCESSCHAIN]]
+ * Enhancement: [[bwEnhancement]] 
+ * Authorization: [[bwAuthorization]]
 
 # Summary
  * [[DTP]] => Data Transfer Process
