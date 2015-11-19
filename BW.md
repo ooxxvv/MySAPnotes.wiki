@@ -7,13 +7,12 @@
  * Enhancement: [[bwEnhancement]] 
  * Authorization: [[bwAuthorization]]
  * Data Transfer Process: [[DTP]]
+ * Query: [[bwQuery]]
+ * ETL: [[bwETL]]
+ * Data Source: [[DataSource]]
+ * Modeling: [[bwModeling]]
  * Web Service 相關的資料: [[WebService]]
  * 在 [[BI]] 或 [[BW]] 中用來表示資料來源: [[DataSource]]
- * Query 相關的資料: [[bwQuery]]
- * ETL 相關資料: [[bwETL]] 
- * Data Source: [[DataSource]]
-
-
 
 # Summary
  * [[OLAP]]
@@ -63,17 +62,6 @@
  * [[SBIW]] => BW DataSource 的 IMG 設定
  * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
-
-### InfoProvider
- * RSDRD_DELETE_FACTS => Report (如果要用程式刪除 Cube 的資料)
- * [[RSDRD_SEL_DELETION]] => Function (依條件刪除 Info Provider 的資料)
- * [[RSDRI_INFOPROV_READ]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
- * [[SAP_CONVERT_NORMAL_TRANS]] => 把已經建立好的 Cube 改成 Retime Cube
-
-# Hierarchy
-### Tcode
- * [[MCK1]] => 在 ERP 上建立自已的 Hierarchy (可自由選擇某個 Data Element 為基底)
- * [[BW10]] => 在 ERP 上產生 Data Source 來萃取 [[MCK1]] 所建立的 Hierarchy
 
 # Open Hub
 ### Function
