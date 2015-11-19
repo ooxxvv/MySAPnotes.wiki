@@ -11,6 +11,9 @@
  * 在 [[BI]] 或 [[BW]] 中用來表示資料來源: [[DataSource]]
  * Query 相關的資料: [[bwQuery]]
  * ETL 相關資料: [[bwETL]] 
+ * Data Source: [[DataSource]]
+
+
 
 # Summary
  * [[OLAP]]
@@ -60,14 +63,6 @@
  * [[SBIW]] => BW DataSource 的 IMG 設定
  * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
-
-### Data Source
- * 請見 [[DataSource]]
-
-### Query
-   * BAPI_MDDATASET 開頭的 Function 可以下 MDX 語法
-   * [[RSCRMBW_REPORT]] => 可以直接捉取 Query 的結果
-   * [[CONVERSION_EXIT_GENID_INPUT]] => 取得 Query 的 Internal Name
 
 ### InfoProvider
  * RSDRD_DELETE_FACTS => Report (如果要用程式刪除 Cube 的資料)
