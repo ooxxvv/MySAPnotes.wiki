@@ -6,15 +6,14 @@
  * Process Chain: [[BWPROCESSCHAIN]]
  * Enhancement: [[bwEnhancement]] 
  * Authorization: [[bwAuthorization]]
+ * Data Transfer Process: [[DTP]]
+ * Web Service 相關的資料: [[WebService]]
+ * 在 [[BI]] 或 [[BW]] 中用來表示資料來源: [[DataSource]]
+ * Query 相關的資料: [[bwQuery]]
+ * ETL 相關資料: [[bwETL]] 
 
 # Summary
- * [[DTP]] => Data Transfer Process
- * [[WebService]] => 和 Web Service 相關的資料
- * [[DataSource]] => 在 [[BI]] 或 [[BW]] 中用來表示資料來源
  * [[OLAP]]
- * [[bwQuery]] => Query 相關的資料
- * [[bwETL]] => ETL 相關資料
-
  * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
   * Ctl + Shift + F7
 
