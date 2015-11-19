@@ -1,10 +1,16 @@
 # bwETL
  * 和 BW ETL 相關的資料
 
+### Summary
+ * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
+  * Ctl + Shift + F
+
 # 特殊字元
 * 請見 [[RSKC]]
 
 # UD Connect
+ * 測試 UD Connect 所連接的外部 Database 的資料
+  * http://Host:5xx00/TestJDBC_Web/TestJDBCPage.jsp 
 
 ### 設定流程
  1. JAVA server
