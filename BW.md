@@ -16,7 +16,7 @@
  * Web Dynpo: [[WebDynpo]]
 
 # Summary
- * [[OLAP]]
+ * BW 是一個 [[OLAP]] 系統
  * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
   * Ctl + Shift + F7
 
