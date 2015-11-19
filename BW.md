@@ -14,6 +14,7 @@
  * Open Hub: [[bwOpenHub]]
  * Web Service: [[WebService]]
  * Web Dynpo: [[WebDynpo]]
+ * Enterprise Portal: [[EP]]
 
 # Summary
  * BW 是一個 [[OLAP]] 系統
