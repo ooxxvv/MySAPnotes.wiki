@@ -13,6 +13,12 @@
  * Modeling: [[bwModeling]]
  * Web Service 相關的資料: [[WebService]]
  * 在 [[BI]] 或 [[BW]] 中用來表示資料來源: [[DataSource]]
+ * Open Hub: [[bwOpenHub]]
+
+
+
+
+
 
 # Summary
  * [[OLAP]]
@@ -63,13 +69,5 @@
  * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
 
-# Open Hub
-### Function
- * [[RSBK_DEL_DTP_REQ_FROM_OHD]] => 刪除 Open Hub 的 Request 
-
-# Web Dynpo
- * 如果在 740 版本中，Maintain Master Data 的 Web 介面中出現以下訊息：
- * ERROR: The class could not be found at dynamic method call. (termination: RABAX_STATE)
- * 解決方法：SAP Note 1988201 - dump DYN_CALL_METH_CLASS_NOT_FOUND when starting a Webdynpro Application 
 
 
