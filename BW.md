@@ -11,14 +11,9 @@
  * ETL: [[bwETL]]
  * Data Source: [[DataSource]]
  * Modeling: [[bwModeling]]
- * Web Service 相關的資料: [[WebService]]
- * 在 [[BI]] 或 [[BW]] 中用來表示資料來源: [[DataSource]]
  * Open Hub: [[bwOpenHub]]
-
-
-
-
-
+ * Web Service: [[WebService]]
+ * Web Dynpo: [[WebDynpo]]
 
 # Summary
  * [[OLAP]]
