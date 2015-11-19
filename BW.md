@@ -10,6 +10,9 @@
 # Enhancement
  * 請見 =>  [[bwEnhancement]] 
 
+# Authorization
+ * 請見 [[bwAuthorization]]
+
 # Summary
  * [[DTP]] => Data Transfer Process
  * [[WebService]] => 和 Web Service 相關的資料
@@ -83,15 +86,6 @@
 ### Tcode
  * [[MCK1]] => 在 ERP 上建立自已的 Hierarchy (可自由選擇某個 Data Element 為基底)
  * [[BW10]] => 在 ERP 上產生 Data Source 來萃取 [[MCK1]] 所建立的 Hierarchy
-
-# Authorization
- * 請見 [[bwAuthorization]]
-
-### Tcode
- * [[RSECADMIN]] => 管理及分析權限
-
-### Authozation Object
- * [[S_USER_AGR]] => 讓使用者可以使用存在 Role 底下的 Workbook
 
 # Open Hub
 ### Function
