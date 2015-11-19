@@ -17,20 +17,6 @@
 
 # Summary
  * BW 是一個 [[OLAP]] 系統
- * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
-  * Ctl + Shift + F7
-
- * 如果要讓屬性可以在 Query 上當作一個 Dimension (和其他 InfoObject 同級) 的話，要在主檔中將屬性的 Type 設成「NAV」，並且在 Cube 中的瀏覽屬性中的「開/關」的選項勾起來。
-  
- * 測試 UD Connect 所連接的外部 Database 的資料
-  * http://Host:5xx00/TestJDBC_Web/TestJDBCPage.jsp 
-
- * 如果用 iView 連 BW 的 Tcode ，出現「error: service '?' unknown」的訊息，可能是 EP 上 System 的 「server port」設定的關係，可以改設下列的數值：
-  * Load Balance: 3200
-  * Single Application Server: 3600
-
- * 如果用 Multi-Provider 時，有時候 Query 會無法做 Suppress Zero 的功能，是因為其他 Cube 有值，造成 Query 判斷 Zero 時會有錯，可以用下列的方式強迫 Query 加總後再判斷：
-  * Query Designer => Key Figures (or Structure) => Display (Properties) =>Suppress Zero => Structure As Group 拿掉
 
 ## Tcode
  * [[LBWE]] => 修改 BI Content (Source System)
