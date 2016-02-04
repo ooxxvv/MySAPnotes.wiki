@@ -4,8 +4,8 @@
 ### Summary
  * 如果要讓 End Routine 一定可以把值帶入欄位，不受是否設為「No Update」的影響：
   * Ctl + Shift + F
- * 如果資料有漏或者是資料一直無法從 ERP 送到 BW 的 PSA，可以到 ERP 上的 Tcode 去強制送出 iDoc
-  * [[SM58]]: 強制送出 iDoc 的 LUW
+ * 如果資料有漏或者是資料一直無法從 ERP 送到 BW 的 PSA，可以到 ERP 上的 Tcode 去強制送出資料
+  * [[SM58]]: 強制送出 iDoc 的資料
 
 # 特殊字元
 * 請見 [[RSKC]]
