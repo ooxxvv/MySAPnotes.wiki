@@ -50,6 +50,7 @@
  * [[SBIW]] => BW DataSource 的 IMG 設定
  * [[SE63]] => 用來製做 SAP 所有物件的多國語言翻譯
  * [[SLG1]] => BW 系統訊息的 Log
+ * [[SM58]] => 在 ERP 上強制立刻送出 BW 的 InfoPackage 所要求的 iDoc
 
 
 
