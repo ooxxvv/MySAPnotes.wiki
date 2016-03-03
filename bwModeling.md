@@ -6,7 +6,7 @@
 
 
 ### InfoObject
- * [[RSRC]] => 檢查及修正 BI 相關物件的錯誤
+ * [[RSRV]] => 檢查及修正 BI 相關物件的錯誤
 
 
 ### Hierarchy
