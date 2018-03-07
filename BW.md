@@ -25,6 +25,7 @@
  * [[LISTCUBE]] => 顯示 InfoCube 的資料
  * [[LISTSCHEMA]] => 顯示 InfoCube 的資料庫架構
  * [[MDXTEST]] => 測試 MDX 語法的 Tcode
+ * [[NPRT]] => 查詢 Fill Setup Table 的記錄
  * [[OMSL]] => 設定 Material Number 的 Format
  * [[RRMX]] => 測試 Analyzer
  * [[RSA1]] => BI 的主要設定
