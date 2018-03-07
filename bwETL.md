@@ -34,3 +34,7 @@
   * 在 Server => Service => Connector Container Copy 一個出來改
    * Resource Adapter => 指定 Driver(library:剛才的 Driver 名稱)
    * Managed Connection Factory => Properties => 指定路徑及各項參數
+
+## Tcode
+ * [[LBWG]] => 刪除 Setup Table 的資料
+ * [[NPRT]] => 查詢 Fill Setup Table 的記錄
