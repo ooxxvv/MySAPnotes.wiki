@@ -1,0 +1,24 @@
+# UD Connect
+ * 測試 UD Connect 所連接的外部 Database 的資料
+  * http://Host:5xx00/TestJDBC_Web/TestJDBCPage.jsp 
+
+### 設定流程
+ 1. JAVA server
+  * 執行 go.dat
+  * 在 Server => Service => JDBC Connector
+   * Create 新的 Drivers
+  * 在 Server => Service => JCo RFC Provider
+   * Program ID => 自訂，全部大寫，但要記住
+   * Getway Host, Service => SAP 
+ 1. BW server
+  * sap user 自建 user => j2ee_remote
+   * System user
+   * Profile => S_BI ????
+ 1. BW server
+  * 建立 RFC
+   * TCP/IP connection
+   * Spectial Options => Timeout Inactive 要勾選
+ 1. JAVA server
+  * 在 Server => Service => Connector Container Copy 一個出來改
+   * Resource Adapter => 指定 Driver(library:剛才的 Driver 名稱)
+   * Managed Connection Factory => Properties => 指定路徑及各項參數
