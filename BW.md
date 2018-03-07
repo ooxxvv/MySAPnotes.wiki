@@ -21,6 +21,7 @@
 
 ## Tcode
  * [[LBWE]] => 修改 BI Content (Source System)
+ * [[LBWG]] => 刪除 Setup Table 的資料
  * [[LISTCUBE]] => 顯示 InfoCube 的資料
  * [[LISTSCHEMA]] => 顯示 InfoCube 的資料庫架構
  * [[MDXTEST]] => 測試 MDX 語法的 Tcode
