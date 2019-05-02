@@ -1,21 +1,24 @@
-# READ_EXCHANGE_RATE
+READ_EXCHANGE_RATE
+====================
  * 取得所指定的日期及兩個 Currency 之間的匯率，及其個別的 Factor。
  * Factor 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途) 
 
-## IMPORTING
+IMPORTING
+------------
  * EXCHANGE_RATE
-  * LIKE BKPF-KURSF
-  * 有分正負號，正表示乘，負表示除
+   * LIKE BKPF-KURSF
+   * 有分正負號，正表示乘，負表示除
 
  * FOREIGN_FACTOR
-  * LIKE TCURR-TCURR
-  * 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途)
+   * LIKE TCURR-TCURR
+   * 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途)
 
  * LOCAL_FACTOR
-  * LIKE TCURR-FCURR
-  * 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途)
+   * LIKE TCURR-FCURR
+   * 指的是匯率表格中維護的 Factor ，而不是幣別主檔中的 Factor (所以不能用來做一般的 Factor 用途)
 
-## Code
+Code
+-------
 ````abap
   DATA: t_er        TYPE tcurr-ukurs,
         t_ff        TYPE tcurr-ffact,
@@ -49,7 +52,7 @@
     IF ld_erate GE 0.
       p_value = p_value * ld_erate.
     ELSE.
-      p_value = p_value / ( ld_rate * -1 ).
+      p_value = p_value / ( ld_erate * -1 ).
     ENDIF.
   ENDIF.
 ````
