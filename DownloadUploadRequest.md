@@ -8,6 +8,7 @@
   * DIR_TRANS => cofiles => KXXXXXX.ABC
   * DIR_TRANS => data => RXXXXXX.ABC
  * 再用 [[CG3Y]] 下載這兩個檔案到自已的機器
+  * 或者用 Function Module 下載：[[ARCHIVFILE_SERVER_TO_CLIENT]] 
 
 ## Upload
  * 用 [[CG3Z]] 上傳檔案到以下的路徑
