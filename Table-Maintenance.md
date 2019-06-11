@@ -15,12 +15,12 @@
   * 05 (Creating a new entry) => 新增資料時，在按下 「Enter」後，會一筆一筆的檢查資料，並觸發此事件。
 
  * 系統變數
-  * total => 整個 Table 的資料會放置到此 Internal table 中。
-  * <table1> => Event 被觸發時，游標所指向的那一筆資料。
-  * <table2> => Event 被觸發時，游標「將要」指向的那一筆資料 (下一筆資料)。
+  * `<VIEW_NAME>_total` => 整個 Table 的資料會放置到此 Internal table 中。
+  * `<table1>` => Event 被觸發時，游標所指向的那一筆資料。
+  * `<table2>` => Event 被觸發時，游標「將要」指向的那一筆資料 (下一筆資料)。
 
  * Screen
-  * 若程式有改變值，則要用 <status>-upd_flag = 'X'. 來更新資料
+  * 若程式有改變值，則要用 `<status>-upd_flag` = 'X'. 來更新資料
 
 ## Tcode
   * [[SE11]]  
