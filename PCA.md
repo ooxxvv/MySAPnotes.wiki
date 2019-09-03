@@ -1,6 +1,6 @@
 Profit Center Accounting
 ========================
- * 縮寫為：EC-PCA
+ * 也稱寫：[[EC-PCA]]
 
 Tcode
 ======
