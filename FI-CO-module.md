@@ -13,13 +13,12 @@ Tcode
 
 Table
 ======
-  * COPA 啟用Costing Base
-   * Table => CE1XXXX, CE2XXXX, CE3XXXX, CE4XXXX ...
-    * XXX為Operating Concern
-  * COPA 啟用Account Based
-   * Table => GLPCA, GLPCT
-
  * [[TKEB1]] => 儲存 [[KE30]] 中的報表資料
+ * Costing Base
+    * Table => CE1XXXX, CE2XXXX, CE3XXXX, CE4XXXX ...
+    * XXX為Operating Concern
+ * Accounting Based
+   * Table => GLPCA, GLPCT
 
 未分類
 ======
