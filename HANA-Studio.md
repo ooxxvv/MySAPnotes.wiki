@@ -1,5 +1,9 @@
-Hotkeys for ABAP on HANA Studio
-================================
- * [michal-majer/abap-in-eclipse-shortcuts-cheat-sheet](https://github.com/michal-majer/abap-in-eclipse-shortcuts-cheat-sheet)
-
-
+ABAP Hotkeys
+---------------------------------
+ * Pretty Printer => Shift+F1
+ * Comment(Add) => Ctrl+Shift+<
+   * Comment(Remove) => Ctrl+Shift+>
+ * Go to definition => F3
+   * Where-used => Ctrl+Shift+G
+ * History(Backward) => Alt+Left
+   * History(Forward) => Alt+Right 	
