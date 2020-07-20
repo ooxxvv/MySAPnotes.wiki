@@ -25,12 +25,11 @@
  * [[BO]]
  * [[BPC]]
 
-# Enterprise Portal
- * [[EP]]
-
 # Program
+ * [[HANA Studio]]
  * [[ABAP]]
  * [[SourceCode]]
 
 # Others
  * [[Misc]]
+ * [[EP]] => Enterprise Portal
