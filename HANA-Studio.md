@@ -1,3 +1,9 @@
+Mapping TCode and BW∕4HANA Cockpit
+-------------------------------------
+ * **Remodeling ADSO** ===> SE38 -> RSCNV_MONITOR
+ * **DTP Monitor** ===> RSA1 -> Monitors -> Process Monitor
+
+
 BW 的功能中，需要用到 Web 介面時出現空白頁面
 ----------------------------------------------------
  * 把 User 帳號加入 SAP_BW4_MODELER 這個 Role，因為有些 Fiori 的頁面需要 SAP MENU 的設定
