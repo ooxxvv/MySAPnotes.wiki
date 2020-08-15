@@ -18,6 +18,7 @@
  * [[WF module]]
 
 # SAP BI
+ * [[HANA Studio]]
  * [[BW]]
  * [[BWABAP]]
  * [[BIIP]]
