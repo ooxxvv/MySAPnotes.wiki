@@ -20,6 +20,7 @@
 # SAP BI
  * [[HANA Studio]]
  * [[BW]]
+ * [[BW4HANA]]
  * [[BWABAP]]
  * [[BIIP]]
  * [[BCS]]
