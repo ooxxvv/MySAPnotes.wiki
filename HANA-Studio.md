@@ -4,6 +4,7 @@ Mapping TCode and BW∕4HANA Cockpit
  * **DTP Monitor** ===> RSA1 -> Monitors -> Process Monitor
  * **Execute DTP** ===> Tcode: RSDTP
  * **Manage Request** ===> Tcode: RSMNG
+ * **Process Chain Editor** ==> Tcode: RSPC1_NOLOG
 
 BW 的功能中，需要用到 Web 介面時出現空白頁面
 ----------------------------------------------------
