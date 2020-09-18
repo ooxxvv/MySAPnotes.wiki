@@ -31,6 +31,7 @@
  * [[HANA Studio]]
  * [[ABAP]]
  * [[SourceCode]]
+ * [[OData]]
 
 # Others
  * [[Misc]]
