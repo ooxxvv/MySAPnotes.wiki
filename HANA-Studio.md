@@ -1,10 +1,10 @@
 Mapping TCode and BW∕4HANA Cockpit
 -------------------------------------
- * **Remodeling ADSO** ===> SE38 -> RSCNV_MONITOR
- * **DTP Monitor** ===> RSA1 -> Monitors -> Process Monitor
- * **Execute DTP** ===> Tcode: RSDTP
- * **Manage Request** ===> Tcode: RSMNG
- * **Process Chain Editor** ==> Tcode: RSPC1_NOLOG
+ * **Remodeling ADSO** ===> [[RSMONITOR]]
+ * **Execute DTP** ===> [[RSDTP]]
+   * DTP Monitor ===> [[RSA1]] -> Monitors -> Process Monitor
+ * **Manage Request** ===> [[RSMNG]]
+ * **Process Chain Editor** ==> [[RSPC1_NOLOG]]
 
 BW 的功能中，需要用到 Web 介面時出現空白頁面
 ----------------------------------------------------
