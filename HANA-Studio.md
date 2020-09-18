@@ -3,7 +3,7 @@ Mapping TCode and BW∕4HANA Cockpit
  * **Remodeling ADSO** ===> SE38 -> RSCNV_MONITOR
  * **DTP Monitor** ===> RSA1 -> Monitors -> Process Monitor
  * **Execute DTP** ===> Tcode: RSDTP
- * **DTP Request** ===> SE38 -> RSSM_DELETE_WO_DSO_REQUESTS
+ * **Manage Request** ===> Tcode: RSMNG
 
 BW 的功能中，需要用到 Web 介面時出現空白頁面
 ----------------------------------------------------
