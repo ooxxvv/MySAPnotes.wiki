@@ -1,7 +1,7 @@
 RSEQ_NAT_GENERATION
 ==========================
  * 將 BW Query 轉成 OData Service
- * generate native GW service
+ * 也可以透過 [[EQ_RS_AUTOSETUP]] 這個 Program 來產生 OData Service
 
 IMPORT
 -------------------
