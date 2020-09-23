@@ -1,5 +1,5 @@
-Mapping TCode and [[BW4HANACockpit]]
--------------------------------------
+BW/4HANA Cockpit 功能對應 SAP GUI TCode 
+-----------------------------------------
  * **Remodeling ADSO** ===> [[RSMONITOR]]
  * **Execute DTP** ===> [[RSDTP]]
    * DTP Monitor ===> [[RSA1]] -> Monitors -> Process Monitor
