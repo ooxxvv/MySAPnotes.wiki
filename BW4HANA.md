@@ -12,7 +12,7 @@ Email for Process Chain Status
 
  * Send Message (Properties of Process)
    * 要自已設定信件內容，而且要每個 Process 都要分別設定
-   * 此功能在 SAP GUI 中對應的 TCode => [[RSPCM]]
+   * 此功能在 SAP GUI 中對應的 TCode: [[RSPCM]] -> Automatic Notification
 
 Function Mapping between BW & BW4HANA
 ----------------------------------------
