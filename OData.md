@@ -1,6 +1,6 @@
 Tcode
 ---------------
- * [[/IWFND/MAINT_SERVICE]]
+ * [[IWFND_MAINT_SERVICE]]
 
 Function
 --------------------
