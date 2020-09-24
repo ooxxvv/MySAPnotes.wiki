@@ -9,7 +9,7 @@ Email for Process Chain Status
    * 要自已設定信件內容，而且要每個 Process Type 都設
    * 此功能在 SAP GUI 中對應的 TCode => [[RSPCM]]
  * 用 SAP GUI 設定 (建議使用)
-   * Tcode => [[RSPC]] 
+   * Tcode => [[ALRTCATDEF]] 
    * 要在 [[SU01]] 設定 Email Address，不然就只是發到 SAP Index 而已
    * https://blogs.sap.com/2012/05/22/automation-of-failed-process-chain-e-mail-notification-selective-chains/
 
