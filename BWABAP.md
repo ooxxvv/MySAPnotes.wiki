@@ -1,22 +1,31 @@
-# BWABAP
+BWABAP
+==============
  * 與 BW 有關的 ABAP 相關資料
 
-# Table
+Table
+---------
  * [[RSICCONT]] => List of all requests in any particular cube
  * [[RSSELDONE]] => Has got Reqnumb, source , target , selection infoobject , selections ..etc
 
-# Function
+Function
+----------------
  * [[SALP_CALC_DATE]] => 在 BW 系統上，計算日期的 Function
  * [[FIMA_DAYS_AND_MONTHS_AND_YEARS]] => 在 BW 系統上，計算兩個日期的間隔 (天，月，年)
  * [[SCP_REPLACE_STRANGE_CHARS]] => 取代違法字元，由其是與 HEX 相關的違法字元
 
-# Source Code
+Function Mapping between BW & BW4HANA
+----------------------------------------
+ * [[RSSEM_HIER_STRUCTURE_GET]] => [[RSDMD_API_HI_STRUCTURE_GET]]
+
+Source Code
+----------------
  * 和 BI Module 相關的程式碼
 
  * [[Code20091203]] =>  利用 MDX 語法取得 Query 或 Cube 的資料 
  * [[Code20110525]] => 在 ABAP 程式中讀取 InfoProvider (InfoCube) 資料
 
-# Source System
+Source System
+------------------
  * 如果在 Transfermation 要捉到 Source System 的值：
 
 ```abap
@@ -35,7 +44,8 @@
     result = l_soursysid.
 ```
 
-# DTP & Transformation
+DTP & Transformation
+----------------------------
  * 在 Transformation 中取得 DTP 的篩選值
 
 ````abap
