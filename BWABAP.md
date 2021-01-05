@@ -2,6 +2,10 @@ BWABAP
 ==============
  * 與 BW 有關的 ABAP 相關資料
 
+OLAP Variant
+--------------
+ * [[SE18]] => Customer exit Variable (BADI), Enhancement Spot => RSROA_VARIABLES_EXIT
+
 Table
 ---------
  * [[RSICCONT]] => List of all requests in any particular cube
