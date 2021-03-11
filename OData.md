@@ -9,8 +9,8 @@ Function
 URL for BW Query via OData service
 ------------------------------------------
  * No Parameters
-   * /sap/opu/odata/sap/[QueryName]_SRV/?$format=xml
+   * /sap/opu/odata/sap/QueryName_SRV/?$format=xml
  * With Parameters
-   * /sap/opu/odata/sap/[QueryName]_SRV/[QueryName]([VariableName]='[VariableValue]')/Results/?$format=xml
+   * /sap/opu/odata/sap/QueryName_SRV/QueryName(VariableName='VariableValue')/Results/?$format=xml
  * Date Time Parameters
-   * /sap/opu/odata/sap/[QueryName]_SRV/[QueryName]([VariableName]=datetime'YYYY-MM-DDTHH:mm:ss')/Results/?$format=xml
+   * /sap/opu/odata/sap/QueryName_SRV/QueryName(VariableName=datetime'YYYY-MM-DDTHH:mm:ss')/Results/?$format=xml
