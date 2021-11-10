@@ -1,6 +1,8 @@
 Tcode
 ---------------
  * **/IWFND/MAINT_SERVICE** => 請見 [[IWFND_MAINT_SERVICE]]
+ * [[SEGW]]
+ * [[SICF]]
 
 Function
 --------------------
