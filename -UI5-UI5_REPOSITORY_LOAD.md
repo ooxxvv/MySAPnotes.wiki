@@ -1,1 +1,0 @@
- * Upload, Download, or Delete Apps to or from SAPUI5 ABAP Repository
