@@ -6,7 +6,7 @@ Gateway Service for OData
 Upload Fiori App
 =====================================================================
  * Tcode: [[LPD_CUST]]
- * Tocde: [[SE38]] -> [[-UI5-UI5_REPOSITORY_LOAD]]
+ * Tocde: [[SE38]] -> [[/UI5/UI5_REPOSITORY_LOAD|UI5_UI5_REPOSITORY_LOAD]]
  * Tcode: [[SE80]] -> BSP Application
  * Tcode: [[SICF]]
 
