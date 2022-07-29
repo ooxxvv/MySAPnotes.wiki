@@ -1,9 +1,9 @@
 BPCadmin (10.1 NW)
 ====================
- * 如果 Work Status 無法 Enable
-   * 確認 SCOPE & ENTITY 這兩個 Dimension 都有 OWNER 這個 Property
-   * 確認 Data Access Profile 的 Model 有設定成 Restricted Access (All Member is read and write)
-   * 砲認 Task Profile 中有 Work Status 的所有 Activity 權限
+ * 如果 Work Status 無法 Enable，要確認下列設定
+   * SCOPE & ENTITY 這兩個 Dimension 都有 OWNER 這個 Property
+   * Data Access Profile 的 Model 有設定成 Restricted Access (All Member is read and write)
+   * Task Profile 中有 Work Status 的所有 Activity 權限
 
 BPCadmin (7.5)
 ====================
