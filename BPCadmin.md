@@ -1,4 +1,4 @@
-BPCadmin (10.1 NW)
+BPCadmin (10.1)
 ====================
  * 如果 Work Status 無法 Enable，要確認下列設定
    * SCOPE & ENTITY 這兩個 Dimension 都有 OWNER 這個 Property
